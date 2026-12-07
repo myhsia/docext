@@ -119,7 +119,7 @@ The Current Maintainer of this work is **Mingyu Xia**.
 %</internal>
 %
 %<*package>
-%<+!driver>\GetIdInfo $Id: docext.dtx v0.2F 2026-11-08 myhsia<myhsia@outlook.com>$
+%<+!driver>\GetIdInfo $Id: docext.dtx v0.3A 2026-12-07 myhsia<myhsia@outlook.com>$
 %<package>  {Extension for documenting the LaTeX source files}
 %<package>\ProvidesExplPackage {\ExplFileName}
 %<!driver>  {\ExplFileDate} {\ExplFileVersion} {\ExplFileDescription}
@@ -144,6 +144,16 @@ The Current Maintainer of this work is **Mingyu Xia**.
 \end{document}
 %</driver>
 % \fi
+%
+% \changes{v0.1A}{2026/06/04}{Fix the \pkg{doc} package under pTeX and
+%   upTeX: \tn{prepare@family@series@update} is redefined, so the
+%   \tn{settowidth} of \tn{MacroIndent} no longer raises an error.}
+% \changes{v0.1A}{2026/06/04}{Support the \cls{l3doc}, \cls{ltxdoc} and
+%   \cls{article} classes: the argument of \tn{meta} is boxed, the syntax
+%   warning of \cls{l3doc} is suppressed, the \env{macrocode} font is set to
+%   \tn{ttfamily}, and \pkg{doc} is loaded where \cls{l3doc} has not done so.}
+% \changes{v0.2A}{2026/06/08}{Rename the package from \pkg{docode} to
+%   \pkg{docext}; \tn{docodeset} becomes \tn{docextset}.}
 %
 % \begin{documentation}
 %
@@ -297,6 +307,11 @@ The Current Maintainer of this work is **Mingyu Xia**.
 %
 % \subsection{Tagged PDF}
 %
+% \changes{v0.2E}{2026/11/07}{With |\DocumentMetadata{tagging=on}|, the code
+%   panel of \env{codemo} is tagged as code, its result panel as a text block,
+%   and the frames as artifacts; under \cls{l3doc}, load
+%   \pkg{latex-lab-testphase-l3doc} as well.}
+%
 % The \env{codemo} and \env{conodemo} environments cooperate with the \LaTeX{}
 % tagging project.  A document that declares
 % \begin{quote}
@@ -433,6 +448,10 @@ The Current Maintainer of this work is **Mingyu Xia**.
                      @@ / pkgopt / codemo ]
 %    \end{macrocode}
 %
+% \changes{v0.1A}{2026/06/07}{Provide the package options \keys{color},
+%   \keys{font}, \keys{delimiter} and \keys{ratio}, and \tn{docodeset} to
+%   change them in the document; \keys{color} accepts an \pkg{xcolor} name or
+%   an HTML value.}
 % \begin{macro}{\docextset}
 % To control the variables.
 %    \begin{macrocode}
@@ -488,6 +507,10 @@ The Current Maintainer of this work is **Mingyu Xia**.
 \hook_gput_code:nnn { cmd / macro@font / after } { . } { \ttfamily }
 %    \end{macrocode}
 %
+% \changes{v0.2A}{2026/06/08}{Under \cls{l3doc}, reset the \texttt{section}
+%   counter at the beginning of \env{documentation}, so the two language parts
+%   of a bilingual manual share one numbering.}
+%
 % Patch the macro \tn{meta} in the \cls{l3doc} class and the \pkg{doc} package.
 % Since the \cls{l3doc} package has already loaded the \pkg{doc} package,
 % a branch is required.
@@ -523,6 +546,12 @@ The Current Maintainer of this work is **Mingyu Xia**.
 %
 % \subsection{User's interfaces}
 % 
+% \changes{v0.1A}{2026/06/05}{Provide \tn{keys} with the \keys{font},
+%   \keys{color}, \keys{delimiter} and \keys{emph} options; inside
+%   \env{keyval} it appends the \texttt{=} of the value column.}
+% \changes{v0.2B}{2026/06/27}{Inside \env{keyval}, \tn{keys} scales a label
+%   wider than \tn{marginparwidth} by five sixths and warns when it exceeds
+%   1.2 \tn{marginparwidth}, so an overlong key keeps the value column.}
 % \begin{macro}{\keys}
 % \hologo{LaTeX2e} user's interface for input keys quickly.
 %    \begin{macrocode}
@@ -559,6 +588,12 @@ The Current Maintainer of this work is **Mingyu Xia**.
 %    \end{macrocode}
 % \end{macro}
 %
+% \changes{v0.2A}{2026/06/10}{Provide \tn{val}, which typesets a value with
+%   the \keys{font}, \keys{color} and \keys{delimiter} options and surrounds
+%   it with \tn{meta}.}
+% \changes{v0.2A}{2026/06/13}{The \keys{delimiter} of \tn{keys} and \tn{val}
+%   is followed by \tn{allowbreak}, so a long list can break after a comma or
+%   a bar.}
 % \begin{macro}{\val}
 % \hologo{LaTeX2e} user's interface for input value quickly.
 %    \begin{macrocode}
@@ -619,6 +654,8 @@ The Current Maintainer of this work is **Mingyu Xia**.
 %    \end{macrocode}
 % \end{macro}
 %
+% \changes{v0.1A}{2026/06/05}{Provide \tn{TF}, \tn{TTF} and \tn{TFF} for
+%   Boolean-choice values.}
 % \begin{macro}{\TF, \TTF, \TFF}
 % \hologo{LaTeX2e} user's interface for input Boolean-choice value quickly.
 %    \begin{macrocode}
@@ -640,6 +677,11 @@ The Current Maintainer of this work is **Mingyu Xia**.
 %    \end{macrocode}
 % \end{macro}
 %
+% \changes{v0.1A}{2026/06/04}{Provide the \env{keyval} environment, an
+%   \pkg{enumitem} list for the key--value pairs.}
+% \changes{v0.2F}{2026/11/07}{Pin the label width of \env{keyval} to
+%   \tn{marginparwidth} and hang the label left by the same amount, so the
+%   tagging emulation of \pkg{enumitem} keeps the \texttt{=} column.}
 % \noindent \DescribeEnv{keyval}
 % Itemize-type environment for typesetting the keys. Using the interfaces
 % provided by the \pkg{enumitem} package.
@@ -660,6 +702,10 @@ The Current Maintainer of this work is **Mingyu Xia**.
   }
 %    \end{macrocode}
 %
+% \changes{v0.1A}{2026/06/07}{Provide \env{codemo} and \env{codemo*}: the
+%   body is written to |\jobname.codemo.vrb|, set in a code panel, and
+%   the unstarred form executes it in a second panel; the star stacks the two
+%   panels, and the widths follow the \keys{ratio} option.}
 % \noindent \DescribeEnv{codemo, codemo*}
 % Environment for typesetting the code within a |verbatim| and a |demo|
 % environment at the same time.
@@ -676,6 +722,8 @@ The Current Maintainer of this work is **Mingyu Xia**.
   }
 %    \end{macrocode}
 %
+% \changes{v0.3A}{2026/12/07}{Provide \env{conodemo}, the code panel of
+%   \env{codemo*} on its own: its body is typeset but never executed.}
 % \noindent \DescribeEnv{conodemo}
 % Environment for typesetting the code in a frame without executing it.
 %    \begin{macrocode}
@@ -683,6 +731,10 @@ The Current Maintainer of this work is **Mingyu Xia**.
   { \@@_conodemo_end: }
 %    \end{macrocode}
 %
+% \changes{v0.3A}{2026/12/07}{Provide the \keys{gobble} option: each code line
+%   loses up to that many leading spaces before it is written (default 2;
+%   \keys{gobble = 0} keeps the source indentation), in \env{codemo},
+%   \env{codemo*} and \env{conodemo}.}
 % \begin{macro}{\@@_codemo_start:, \@@_codemo_finish:}
 % Auxiliary commands shared by the \env{codemo} and \env{conodemo}
 % environments.
@@ -736,6 +788,10 @@ The Current Maintainer of this work is **Mingyu Xia**.
 %    \end{macrocode}
 % \end{macro}
 %
+% \changes{v0.3A}{2026/12/07}{The panels of \env{codemo}, \env{codemo*} and
+%   \env{conodemo} share one helper; the inset is |2\smallttwd - \fboxsep|, so
+%   the content begins |2\smallttwd| from the inner frame edge, and the starred
+%   panels and \env{conodemo} keep their width with that inset inside it.}
 % \begin{macro}{\@@_codemo_inset:}
 % The distance between the frame and the content.  The panel body is set in
 % \tn{small} and \tn{fbox} already adds \tn{fboxsep}, so the inset is
@@ -769,6 +825,11 @@ The Current Maintainer of this work is **Mingyu Xia**.
 %    \end{macrocode}
 % \end{macro}
 %
+% \changes{v0.2D}{2026/11/06}{The result panel of \env{codemo} starts by
+%   leaving vertical mode, so a body that is a single vertical box keeps the
+%   panel width.}
+% \changes{v0.2D}{2026/11/06}{Evaluate the panel widths with \tn{dim_eval:n},
+%   so \env{codemo} works in the \cls{article} class without \pkg{calc}.}
 % \begin{macro}{\@@_codemo_end:Nn, \@@_conodemo_end:}
 % The typeset part.
 % Every panel width and height is an arithmetic expression, so \cs{dim_eval:n}
@@ -822,6 +883,10 @@ The Current Maintainer of this work is **Mingyu Xia**.
 %    \end{macrocode}
 % \end{macro}
 %
+% \changes{v0.2A}{2026/06/13}{Provide the \tn{tinyttwd} to \tn{Hugettwd}
+%   dimensions, the width of one typewriter letter at each font size,
+%   recomputed at \tn{begindocument}; \env{codemo} uses them for its inset and
+%   panel height.}
 % \begin{macro}{\ttwd}
 % Dimensions of the width of one typewriter letter under different fontsizes.
 %    \begin{macrocode}

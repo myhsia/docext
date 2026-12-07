@@ -13,7 +13,8 @@ metadata:
 `docext` extends the LaTeX `doc`/`l3doc` documentation classes.  A session needs
 this skill because `codemo` is an I/O-plus-layout environment, not a simple
 verbatim wrapper, and because the package is released by a push to
-`announcement.md` rather than by a local upload.
+`announcement.md` rather than by a local upload; `CHANGELOG.md` is generated
+from the `\changes` entries and checked in CI.
 
 ## Repository rules
 
@@ -85,6 +86,23 @@ compiling under tagging; the visible column is checked in the tagged manual.
 - `build.lua`'s `date` is the release date and the Git tag name; a second
   release on the same day would collide.
 
+## Changelog
+
+`CHANGELOG.md` is generated from the `\changes` entries in `docext.dtx` by
+`l3build changelog`, which runs `scripts/extract-changes.lua`.  An entry is
+feature-level, belongs to the version that shipped it, and carries the
+commit's date:
+
+```tex
+% \changes{v0.3A}{2026/12/07}{Provide \env{conodemo}, ...}
+```
+
+Keep the version and date on the first line; continuation lines start with `%`.
+Use the extractor's markup (`\tn`, `\keys`, `\env`, `\pkg`, `\cls`, `\texttt`,
+`|…|`), not `\val` or `\meta`.  The heading names `docext-vX`; the
+`changelog_tags` table in `build.lua` gives its link the date tag.  CI fails
+when the committed `CHANGELOG.md` is stale.
+
 ## Workflows and validation
 
 ```bash
@@ -93,17 +111,21 @@ l3build check              # four engines, must print "All checks passed"
 l3build save <name>        # bare name, no .lvt
 l3build doc                # tagged manual, no tagpdf errors or Parent-Child warnings
 l3build tag
+l3build changelog          # CHANGELOG.md from the \changes entries
 l3build ctan
+bash scripts/check-extract-changes.sh   # six IDENTICAL lines against ctex-kit
 ```
 
 Release:
 
 1. bump `version`/`date` in `build.lua`;
-2. rewrite `announcement.md`;
-3. run the checks and `l3build doc`;
-4. commit and push to `main` **with a change to `announcement.md`**;
-5. `release.yaml` runs `l3build tag`, `l3build ctan --dev`, and
-   `l3build upload`, creates the date tag and the GitHub release.
+2. add the release's `\changes` entries and run `l3build changelog`;
+3. rewrite `announcement.md`;
+4. run the checks and `l3build doc`;
+5. commit and push to `main` **with a change to `announcement.md`**;
+6. `release.yaml` checks `CHANGELOG.md`, runs `l3build tag`,
+   `l3build ctan --dev`, and `l3build upload`, creates the date tag and the
+   GitHub release.
 
 Do not run `l3build upload` locally.  After CTAN processes the release, install
 with `sudo l3build install --full`.

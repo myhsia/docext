@@ -5,9 +5,9 @@
 `codemo` environment (code and its result side by side), the `conodemo`
 environment (code in a frame, not executed), and a tagging-safe manual.
 Everything ships from the single source `docext.dtx`: the derived
-`docext.sty`, the generated `README.md`, and the manual `docext.pdf`.  The
-package is used by the manuals of `LuaCJK` and `notebeamer`, but it has no
-dependency on either of them.
+`docext.sty`, the generated `README.md`, the generated `CHANGELOG.md`, and the
+manual `docext.pdf`.  The package is used by the manuals of `LuaCJK` and
+`notebeamer`, but it has no dependency on either of them.
 
 ## Shared rules
 
@@ -25,8 +25,8 @@ The release is made by GitHub Actions, not by a local `l3build upload`.
 
 Entry points:
 
-- `l3build` (`unpack`, `check`, `save`, `doc`, `tag`, `ctan`);
-- `.github/workflows/test.yaml` for the engine matrix;
+- `l3build` (`unpack`, `check`, `save`, `doc`, `tag`, `changelog`, `ctan`);
+- `.github/workflows/test.yaml` for the engine matrix and the changelog check;
 - `.github/workflows/release.yaml` for the CTAN upload and GitHub release.
 
 ## Project layout
@@ -35,13 +35,17 @@ Entry points:
 | --- | --- |
 | `docext.dtx` | the single source: README, driver, user documentation, implementation |
 | `docext.ins` | DocStrip map from the `dtx` blocks to `docext.sty` and `README.md` |
-| `build.lua` | `l3build` configuration: module `docext`, version and date, four test engines, `typesetexe = latexmk -pdf -pdflatex=pdflatex-dev`, the CTAN `uploadconfig`, `update_tag`, and the `docinit_hook` that copies the generated README back to the root |
+| `build.lua` | `l3build` configuration: module `docext`, version and date, four test engines, `typesetexe = latexmk -pdf -pdflatex=pdflatex-dev`, the CTAN `uploadconfig`, `update_tag`, the `docinit_hook` that copies the generated README back to the root, and the `changelog` target that regenerates `CHANGELOG.md` from the `\changes` entries with `scripts/extract-changes.lua` |
+| `scripts/extract-changes.lua` | the Lua extractor shared with LuaCJK: turns the `\changes` entries of a `.dtx` into the markdown list of `CHANGELOG.md`, writes UTF-8 with LF, and names the forge repository with `--repo`; `--tag <version>=<tag>` points a version heading at its release tag (docext's tags are dates), and `--newest <changelog>` prints the newest section |
+| `scripts/check-extract-changes.sh` | regenerates the six changelogs of a `ctex-kit` checkout (default `../ctex-kit`, or `CTEX_KIT=<dir>`) and compares them byte for byte: exit 0 all identical, 1 a difference, 2 cannot run; `--quiet` prints only the differences |
+| `CHANGELOG.md` | user-visible changes, newest first, generated from the `\changes` entries by `l3build changelog` |
 | `testfiles/codemo01.lvt` + `.tlg` | panel-width regression for a text body and a one-box body |
 | `testfiles/conodemo01.lvt` + `.tlg` | `conodemo` never executes its body; width and line-count height regression |
+| `testfiles/gobble01.lvt` + `.tlg` | `gobble` removes at most the requested number of leading spaces from each code line |
 | `testfiles/keyval01.lvt` + `.tlg` | `keyval` compiles under tagging; the visual `=` column is checked in the tagged manual |
 | `testfiles/tagging01.lvt` + `.tlg` (+ `.uptex.tlg`) | `codemo` and `conodemo` under `\DocumentMetadata{tagging=on}` where the engine supports tagging; the upTeX transcript is engine-specific because that engine loads `cmex10` |
-| `.github/workflows/test.yaml` | `l3build check --dev` on Ubuntu, macOS and Windows; uploads `build/**/*.diff` and `.fc` on failure |
-| `.github/workflows/release.yaml` | triggered by a push that changes `announcement.md`; runs `l3build tag`, `l3build ctan --dev`, `l3build upload`, creates the date tag and the GitHub release |
+| `.github/workflows/test.yaml` | `l3build check --dev` on Ubuntu, macOS and Windows; the Ubuntu leg also checks `CHANGELOG.md` and the extractor against `ctex-kit`; uploads `build/**/*.diff` and `.fc` on failure |
+| `.github/workflows/release.yaml` | triggered by a push that changes `announcement.md`; checks `CHANGELOG.md`, runs `l3build tag`, `l3build ctan --dev`, `l3build upload`, creates the date tag and the GitHub release |
 | `.github/workflows/cache.yaml` | daily TeX Live cache refresh on the three operating systems |
 | `.github/tl_packages` | the TeX Live packages CI installs; the tagging jobs need `latex-lab` and `tagpdf` |
 | `announcement.md` | the release notes; **changing it is the release trigger** |
@@ -49,8 +53,8 @@ Entry points:
 | `docext.pdf` | the generated manual |
 | `LICENSE` | the LPPL text |
 
-Generated, never edited by hand: `docext.sty`, `README.md`, `docext.pdf`,
-`*.zip`, `build/`.
+Generated, never edited by hand: `docext.sty`, `README.md`, `CHANGELOG.md`,
+`docext.pdf`, `*.zip`, `build/`.
 
 ## Conventions and pitfalls
 
@@ -117,11 +121,22 @@ Generated, never edited by hand: `docext.sty`, `README.md`, `docext.pdf`,
 - **The engine matrix includes upTeX.** A test whose transcript depends on a
   font loaded only by pTeX/upTeX needs an engine-specific `.tlg`
   (`name.uptex.tlg`); `l3build` selects it automatically.
+- **The changelog comes from `\changes`.**  Every user-visible change gets a
+  `% \changes{vX}{YYYY/MM/DD}{…}` entry at the code it describes, in the
+  version that ships it and dated by the commit that introduced it.  Keep the
+  version and date on the entry's first line; continuation lines start with
+  `%`.  Use the extractor's markup (`\tn`, `\keys`, `\env`, `\pkg`, `\cls`,
+  `\texttt`, `|…|`), not `\val` or `\meta`.  `l3build changelog` regenerates
+  `CHANGELOG.md`; CI fails when the committed file is stale.  The heading names
+  the version (`docext-vX`), while `build.lua`'s `changelog_tags` points its
+  link at the date tag the release carries.
 - **Release is a push, not an upload.** Bump `version` and `date` in
-  `build.lua`, rewrite `announcement.md`, run the local checks, then commit and
-  push.  The `release.yaml` workflow runs `l3build tag` (the `\GetIdInfo` line
-  in the `dtx`), `l3build ctan --dev`, and `l3build upload`, and creates the
-  date tag and GitHub release.  Do not run `l3build upload` locally.
+  `build.lua`, add the release's `\changes` entries and run
+  `l3build changelog`, rewrite `announcement.md`, run the local checks, then
+  commit and push.  The `release.yaml` workflow checks `CHANGELOG.md`, runs
+  `l3build tag` (the `\GetIdInfo` line in the `dtx`), `l3build ctan --dev`, and
+  `l3build upload`, and creates the date tag and GitHub release.  Do not run
+  `l3build upload` locally.
 - **The date tag is the release date.** The workflow names the tag after
   `build.lua`'s `date`; a second release on the same day would collide, so move
   the date forward before another release.
@@ -138,6 +153,7 @@ l3build check codemo01
 l3build save codemo01 # bare test name, no extension
 l3build doc           # ~20 s, tagged manual, needs latex-lab and tagpdf
 l3build tag           # syncs \GetIdInfo with build.lua
+l3build changelog     # ~2 s, CHANGELOG.md from the \changes entries
 l3build ctan          # builds docext.zip
 ```
 
@@ -176,14 +192,23 @@ confirmation mail; after it processes the package, a local
 - `tagging01` covers both `codemo` and `conodemo` under tagging; the upTeX
   transcript differs because that engine loads `cmex10`.
 - `l3build ctan` must produce `docext.zip`; the release workflow uploads it.
+- `l3build changelog` must leave `git diff --exit-code CHANGELOG.md` clean; the
+  first heading must be the released version and no entry of that version may
+  be dated after `build.lua`'s date.
+- `bash scripts/check-extract-changes.sh` must print six `IDENTICAL` lines
+  against a clean `ctex-kit` checkout (`CTEX_KIT=<dir>` for a copy; the
+  default `../ctex-kit` is used when it is clean).  A difference means the
+  extractor and a committed changelog disagree; do not regenerate the ctex-kit
+  files.
 
 ## CI
 
 - `test.yaml`: every push to any branch and every pull request; three
-  operating systems, `l3build check --dev`; failure artifacts are
-  `docext-diff-<short-sha>-<os>`.
+  operating systems, `l3build check --dev`; the Ubuntu leg also runs the
+  `CHANGELOG.md` staleness check and the extractor against `ctex-kit`; failure
+  artifacts are `docext-diff-<short-sha>-<os>`.
 - `release.yaml`: a push that changes `announcement.md` (or manual dispatch);
-  Ubuntu only; tag, CTAN upload, date tag, GitHub release.
+  Ubuntu only; changelog check, tag, CTAN upload, date tag, GitHub release.
 - `cache.yaml`: daily at 09:41 UTC, three operating systems, refreshes the
   TeX Live cache.
 - Local and CI use TeX Live 2026; the parity risks are `.github/tl_packages`

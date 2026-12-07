@@ -6,8 +6,8 @@
     Basic Information: Do Check Before Push
 --]==========================================================================]--
 module              = "docext"
-version             = "v0.2F"
-date                = "2026-11-08"
+version             = "v0.3A"
+date                = "2026-12-07"
 maintainer          = "Mingyu Xia"
 uploader            = "Mingyu Xia"
 maintainid          = "myhsia"
@@ -78,3 +78,90 @@ function tex(file,dir,cmd)
   return run(dir, sandbox_aux .. " " .. cmd         .. " " ..
                   upretex_aux .. " " .. makeidx_aux .. " " .. file)
 end
+
+--[==========================================================================[--
+    CHANGELOG: Regenerated from the dtx `\changes` entries
+--]==========================================================================]--
+changelog_repo = maintainid .. "/" .. module
+
+-- The release tags of this package are dates, while a changelog heading names
+-- the version.  The map keeps the heading `docext-vX` and points its link at
+-- the date tag the release actually carries; add one line at each release.
+local changelog_tags = {
+  ["v0.1A"] = "2026-06-07",
+  ["v0.2A"] = "2026-06-13",
+  ["v0.2B"] = "2026-06-27",
+  ["v0.2C"] = "2026-07-01",
+  ["v0.2D"] = "2026-11-06",
+  ["v0.2E"] = "2026-11-07",
+  ["v0.2F"] = "2026-11-08",
+  ["v0.3A"] = "2026-12-07",
+}
+
+local extract_changes = dofile("scripts/extract-changes.lua")
+
+local function readfile(path)
+  local handle = assert(io.open(path, "rb"))
+  local content = handle:read("*a")
+  handle:close()
+  return content
+end
+
+local function changelog(names)
+  local argv = {
+    module .. ".dtx", "all", "--repo", changelog_repo, "-o", "CHANGELOG.md"
+  }
+  local versions = {}
+  for name in pairs(changelog_tags) do versions[#versions + 1] = name end
+  table.sort(versions)
+  for _, name in ipairs(versions) do
+    argv[#argv + 1] = "--tag"
+    argv[#argv + 1] = name .. "=" .. changelog_tags[name]
+  end
+  local errorlevel = extract_changes.main(argv)
+  if errorlevel ~= 0 then return errorlevel end
+  local content = readfile("CHANGELOG.md")
+  for byte = 0, 5 do
+    if content:find(string.char(byte), 1, true) then
+      print("CHANGELOG.md still contains an extractor placeholder")
+      return 1
+    end
+  end
+  local tag = changelog_tags[version] or (module .. "-" .. version)
+  local heading = "## [" .. module .. "-" .. version .. "](" ..
+                  repository .. "/releases/tag/" .. tag .. ")"
+  if content:sub(1, #heading) ~= heading then
+    print("CHANGELOG.md does not start with the release heading")
+    return 1
+  end
+  -- Every entry keeps its version and date on its own line, and no entry of
+  -- the released version is dated after build.lua's release date.
+  local source = readfile(module .. ".dtx")
+  local stamped = version:gsub("%p", "%%%0")
+  local latest
+  for line in (source .. "\n"):gmatch("(.-)\n") do
+    if line:find("\\changes{", 1, true)
+       and line:match("^%%%s*\\changes") then
+      if not line:match("^%%%s*\\changes{v[%w%.]+}{%d%d%d%d/%d%d/%d%d}{") then
+        print("a \\changes entry does not keep its version and date on one line")
+        return 1
+      end
+    end
+    local entry_date = line:match("\\changes{" .. stamped .. "}{([%d/]+)}")
+    if entry_date and (not latest or entry_date > latest) then
+      latest = entry_date
+    end
+  end
+  if latest and latest:gsub("/", "-") > date then
+    print("a \\changes entry of " .. version .. " is later than the release date")
+    return 1
+  end
+  print("Wrote CHANGELOG.md")
+  return 0
+end
+
+target_list.changelog =
+  {
+    desc = "Regenerates CHANGELOG.md from the \\changes entries",
+    func = changelog
+  }
