@@ -28,7 +28,7 @@ tdslocations        = {
 cleanfiles          = {"*.log", "*.pdf", "*.zip", "*.curlopt"}
 ctanzip             = module
 excludefiles        = {"*~"}
-textfiles           = {"README.md", "LICENSE"}
+textfiles           = {"README.md", "LICENSE", "build.lua"}
 typesetexe          = "latexmk -pdf -pdflatex=pdflatex-dev"
 typesetruns         = 1
 function update_tag(file, content, tagname, tagdate)

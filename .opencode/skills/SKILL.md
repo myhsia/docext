@@ -119,7 +119,7 @@ l3build save <name>        # bare name, no .lvt
 l3build doc                # tagged manual, no tagpdf errors or Parent-Child warnings
 l3build tag
 l3build changelog          # CHANGELOG.md from the \changes entries
-l3build ctan               # docext.zip, without the derived extract-changes.lua
+l3build ctan               # docext.zip, with build.lua but without the derived extractor
 l3build install --dry-run  # tex/latex/docext/docext.sty and tex/luatex/docext/extract-changes.lua
 bash scripts/check-extract-changes.sh   # six IDENTICAL lines against ctex-kit
 ```
