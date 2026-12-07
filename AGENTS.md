@@ -146,9 +146,9 @@ Generated, never edited by hand: `docext.sty`, `README.md`, `CHANGELOG.md`,
   line in the `dtx`), `l3build ctan --dev`, and `l3build upload`.  The CTAN
   announcement and the GitHub release notes are generated from the newest
   `CHANGELOG.md` section; there is no hand-written announcement file.  Do not
-  run `l3build upload` locally.  The CTAN archive carries
-  `extract-changes.lua`; `l3build install` puts it at
-  `tex/luatex/docext/extract-changes.lua`.
+  run `l3build upload` locally.  The CTAN archive does **not** carry the
+  derived `extract-changes.lua`: the `.ins` generates it, and `l3build
+  install` puts it at `tex/luatex/docext/extract-changes.lua`.
 - **The date tag is the release date.** The workflow names the tag after
   `build.lua`'s `date`; a second release on the same day would collide, so move
   the date forward before another release.
@@ -219,6 +219,9 @@ confirmation mail; after it processes the package, a local
 - `l3build install --dry-run` must print
   `tex/latex/docext/docext.sty` and
   `tex/luatex/docext/extract-changes.lua`.
+- `l3build ctan` must not put the derived `extract-changes.lua` (or
+  `build.lua`) in `docext.zip`; the `.ins` generates the Lua file for CTAN and
+  TeX Live.
 
 ## CI
 
