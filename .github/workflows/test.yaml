@@ -24,6 +24,11 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/CTeX-org/ctex-kit ../ctex-kit
           bash scripts/check-extract-changes.sh
+      - name: The generated extractor must be up to date
+        if: runner.os == 'Linux'
+        run: |
+          l3build unpack
+          git diff --exit-code -- scripts/extract-changes.lua
       - name: CHANGELOG.md must be up to date
         if: runner.os == 'Linux'
         run: |

@@ -1,22 +1,40 @@
---[==========================================================================[--
-    EXTRACT CHANGES                          Copyright (C) by Mingyu Xia
---]==========================================================================]--
-
--- Usage: texlua scripts/extract-changes.lua <dtx...> all|<version>
---            [--repo <owner>/<name>] [--tag <version>=<tag>] [-o <file>]
---        texlua scripts/extract-changes.lua --newest <changelog>
--- Exit: 0 written, 1 a bad argument, 2 cannot run.
--- The module also exports `newest` and `announcement`, which build.lua uses
--- to turn the newest section of CHANGELOG.md into the CTAN announcement.
-
+--
+-- This is file `extract-changes.lua',
+-- generated with the docstrip utility.
+--
+-- The original source files were:
+--
+-- docext.dtx  (with options: `lua-tool')
+-- -----------------------------------------------------------------------
+--   Copyright (C) 2026 by Mingyu Xia <myhsia@outlook.com>               *
+-- -----------------------------------------------------------------------
+--   This work may be distributed and/or modified under the conditions   *
+--   of the LaTeX Project Public License (LPPL), either version 1.3c of  *
+--   this license or (at your option) any later version.                 *
+--   The latest version of this license is in                            *
+--                                                                       *
+--       http://www.latex-project.org/lppl.txt                           *
+--                                                                       *
+--   and version 1.3c or later is part of all distributions of LaTeX     *
+--   version 2008 or later.                                              *
+--                                                                       *
+--   This work has the LPPL maintenance status `maintained'.             *
+--                                                                       *
+--   The Current Maintainer of this work is Mingyu Xia.                  *
+-- -----------------------------------------------------------------------
+--   This work consists of the files docext.dtx,                         *
+--                                   docext.ins,                         *
+--                 the derived files docext.sty,                         *
+--                                   extract-changes.lua,                *
+--           the documentation files docext.pdf,                         *
+--                               and README.md.                          *
+-- -----------------------------------------------------------------------
 local M = {}
 
 local NUL, SOH, STX, ETX, EOT, ENQ =
   string.char(0), string.char(1), string.char(2),
   string.char(3), string.char(4), string.char(5)
 
--- A markdown inline code span, with a delimiter long enough to hold any
--- backtick run of the content.
 local function to_inline_code(s)
   if not s:find("`", 1, true) then return "`" .. s .. "`" end
   local longest = 0
@@ -29,9 +47,6 @@ local function to_inline_code(s)
   return delimiter .. before .. s .. after .. delimiter
 end
 
--- Read the argument of a command: `pos` is the index of its `{`, the return
--- values are the content and the index of the closing `}`.  A backslash
--- protects the character after it, so `\}` does not close the argument.
 local function read_arg(s, pos)
   if s:sub(pos, pos) ~= "{" then return nil end
   local out, i, n = {}, pos + 1, #s
@@ -50,8 +65,6 @@ local function read_arg(s, pos)
   return nil
 end
 
--- Replace every occurrence of `\name{...}` for the names in `names`, from
--- left to right, by what `func` returns for the argument.
 local function replace_cmds(s, names, func)
   local out, i, n = {}, 1, #s
   while i <= n do
@@ -78,8 +91,6 @@ local function replace_cmds(s, names, func)
   return table.concat(out)
 end
 
--- The CJK ranges whose surrounding spaces are removed, so that a paragraph
--- of Chinese prose broken over two lines reads as one sentence.
 local function is_cjk(cp)
   return (cp >= 0x4E00 and cp <= 0x9FFF)
     or (cp >= 0x3400 and cp <= 0x4DBF)
@@ -94,8 +105,6 @@ local function is_space(cp)
   return cp == 0x20 or (cp >= 0x09 and cp <= 0x0D)
 end
 
--- Remove the whitespace between two CJK characters, which the Python does
--- with a lookahead.
 local function cjk_join(s)
   local ok, codepoints = pcall(function()
     local list = {}
@@ -120,7 +129,6 @@ local function cjk_join(s)
   return table.concat(out)
 end
 
--- Save `$...$` before the command cleaning, unwrapping \texttt inside it.
 local function save_math(s, blocks)
   local out, i, n = {}, 1, #s
   while i <= n do
@@ -156,9 +164,6 @@ local function save_math(s, blocks)
   return table.concat(out)
 end
 
--- The content of a saved verbatim or \texttt span: the escapes that protect
--- TeX's special characters are removed, and a \cs inside is restored to a
--- backslash form because it can no longer be recognised after saving.
 local function clean_verbatim(content)
   content = content:gsub("\\textbackslash%s*", "\\")
   content = content:gsub("\\([&%%#{}_])", "%1")
@@ -171,8 +176,6 @@ local function save_verbatim(blocks, content)
   return EOT .. (#blocks - 1) .. ENQ
 end
 
--- Replace the runs of adjacent code and verbatim placeholders by one inline
--- code span, which is what makes `\cs{a}|[b]|` a single code span.
 local function restore_code(s, verbatim)
   local out, i, n = {}, 1, #s
   while i <= n do
@@ -215,8 +218,6 @@ local function restore_code(s, verbatim)
   return table.concat(out)
 end
 
--- The engine names of the prose, longest first so that a prefix does not
--- swallow a longer name.
 local engines = {
   "LaTeXiii", "LaTeX3", "XeLaTeX", "LuaLaTeX", "pdfLaTeX", "upLaTeX",
   "ApLaTeX", "pLaTeX", "LaTeXe", "LaTeX", "XeTeX", "LuaTeX", "pdfTeX",
@@ -288,16 +289,11 @@ local function clean(text)
   return text
 end
 
--- The \changes entries of one file: a list of {version, text} in file order.
 function M.extract(path, target)
   local file = io.open(path, "rb")
   if not file then return nil end
   local content = file:read("*a")
   file:close()
-  -- A CRLF checkout must produce the same bytes. The body extraction below
-  -- collapses every run of whitespace, so this is a guard rather than the
-  -- mechanism, but a pattern that matches a line break must not depend on the
-  -- checkout.
   content = content:gsub("\r\n", "\n")
 
   local lines = {}
@@ -325,7 +321,6 @@ function M.extract(path, target)
         text = text .. " " .. lines[i]:gsub("^[%% ]+", "")
         i = i + 1
       end
-      -- \changes{version}{date}{
       local open = text:find("\\changes{", 1, true)
       local name, after = nil, nil
       if open then
@@ -345,7 +340,6 @@ function M.extract(path, target)
         end
       end
       if name and after then
-        -- the body runs to the brace that closes the third argument
         local depth, out, j = 1, {}, after
         while j <= #text do
           local c = text:sub(j, j)
@@ -376,8 +370,6 @@ function M.extract(path, target)
   return entries
 end
 
--- The stem of a file name, as Python's splitext: the last extension goes,
--- a leading dot does not count as one.
 local function basename(path)
   local name = path:match("([^/\\]+)$") or path
   local root = name:match("^(.*)%.[^%.]*$")
@@ -391,8 +383,6 @@ local function commonprefix(a, b)
   return a:sub(1, i - 1)
 end
 
--- The version order of the Python: split on digit runs, compare the kinds
--- first, newest first.
 local function version_key(version)
   local text = version:lower():gsub("^v+", "")
   local parts, pos = {}, 1
@@ -416,6 +406,98 @@ local function newer(a, b)
     if ka[i][2] ~= kb[i][2] then return ka[i][2] > kb[i][2] end
   end
   return #ka > #kb
+end
+
+function M.changelog(o)
+  o = o or {}
+  local files = o.files
+  if type(files) ~= "table" or #files == 0 then
+    return nil, "no input file"
+  end
+  local target = tostring(o.target or "all")
+  local all = target:lower() == "all"
+  local repo = o.repo
+  if all and (not repo or repo == "") then
+    return nil, "repo is required when target is all"
+  end
+  local tags = o.tags or {}
+
+  local paths = {}
+  for _, path in ipairs(files) do
+    local probe = io.open(path, "rb")
+    if probe then
+      probe:close()
+      paths[#paths + 1] = path
+    end
+  end
+  if #paths == 0 then return nil, "no readable input file" end
+
+  local names = {}
+  for _, path in ipairs(paths) do names[#names + 1] = basename(path) end
+  local package = o.package or names[1] or "package"
+  if not o.package then
+    for _, name in ipairs(names) do package = commonprefix(package, name) end
+    package = package:gsub("[-_]+$", "")
+    if package == "" and names[1] then package = names[1] end
+  end
+
+  local groups, order, seen = {}, {}, {}
+  for _, path in ipairs(paths) do
+    local entries = M.extract(path, target)
+    for _, entry in ipairs(entries or {}) do
+      local key = entry[1] .. "\0" .. entry[2]
+      if not seen[key] then
+        seen[key] = true
+        if not groups[entry[1]] then
+          groups[entry[1]] = {}
+          order[#order + 1] = entry[1]
+        end
+        table.insert(groups[entry[1]], entry[2])
+      end
+    end
+  end
+
+  local versions = {}
+  for _, version in ipairs(order) do versions[#versions + 1] = version end
+  table.sort(versions, newer)
+
+  local out = {}
+  for _, version in ipairs(versions) do
+    if all then
+      local tag = tags[version] or (package .. "-" .. version)
+      out[#out + 1] = "## [" .. package .. "-" .. version .. "]" ..
+                      "(https://github.com/" .. repo .. "/releases/tag/" ..
+                      tag .. ")\n"
+    end
+    for _, text in ipairs(groups[version]) do
+      out[#out + 1] = "- " .. text
+    end
+    out[#out + 1] = ""
+  end
+  while #out > 0 and out[#out] == "" do table.remove(out) end
+  return #out > 0 and (table.concat(out, "\n") .. "\n") or ""
+end
+
+function M.write(o)
+  local result, message = M.changelog(o)
+  if not result then
+    io.stderr:write((message or "cannot build the changelog") .. "\n")
+    return 1
+  end
+  local output = o and o.output
+  if not output or output == "" then
+    io.stderr:write("output is required\n")
+    return 1
+  end
+  local handle, error = io.open(output, "wb")
+  if not handle then
+    io.stderr:write("cannot write " .. output .. ": "
+      .. tostring(error) .. "\n")
+    return 1
+  end
+  handle:write(result)
+  handle:close()
+  return 0
 end
 
 function M.main(argv)
@@ -467,71 +549,24 @@ function M.main(argv)
   end
   local target = paths[#paths]
   table.remove(paths, #paths)
-  local all = target:lower() == "all"
-
-  -- the common prefix of the file names is the package name
-  local names = {}
-  for _, path in ipairs(paths) do
-    local probe = io.open(path, "rb")
-    if probe then
-      probe:close()
-      names[#names + 1] = basename(path)
-    end
-  end
-  local package = names[1] and names[1] or "package"
-  for _, name in ipairs(names) do package = commonprefix(package, name) end
-  package = package:gsub("[-_]+$", "")
-  if package == "" and names[1] then package = names[1] end
-
-  -- group the entries by version, keeping the order of first appearance
-  local groups, order, seen = {}, {}, {}
-  for _, path in ipairs(paths) do
-    local entries = M.extract(path, target)
-    for _, entry in ipairs(entries or {}) do
-      local key = entry[1] .. "\0" .. entry[2]
-      if not seen[key] then
-        seen[key] = true
-        if not groups[entry[1]] then
-          groups[entry[1]] = {}
-          order[#order + 1] = entry[1]
-        end
-        table.insert(groups[entry[1]], entry[2])
-      end
-    end
-  end
-
-  local versions = {}
-  for _, version in ipairs(order) do versions[#versions + 1] = version end
-  table.sort(versions, newer)
-
-  local out = {}
-  for _, version in ipairs(versions) do
-    if all then
-      local tag = tags[version] or (package .. "-" .. version)
-      out[#out + 1] = "## [" .. package .. "-" .. version .. "]" ..
-                      "(https://github.com/" .. repo .. "/releases/tag/" ..
-                      tag .. ")\n"
-    end
-    for _, text in ipairs(groups[version]) do
-      out[#out + 1] = "- " .. text
-    end
-    out[#out + 1] = ""
-  end
-  while #out > 0 and out[#out] == "" do table.remove(out) end
-  local result = #out > 0 and (table.concat(out, "\n") .. "\n") or ""
-
   if output then
-    local handle = assert(io.open(output, "wb"))
-    handle:write(result)
-    handle:close()
-  else
-    io.write(result)
+    local errorlevel = M.write{
+      files = paths, target = target, repo = repo, tags = tags,
+      output = output,
+    }
+    return errorlevel == 0 and 0 or 2
   end
+  local result, message = M.changelog{
+    files = paths, target = target, repo = repo, tags = tags,
+  }
+  if not result then
+    io.stderr:write((message or "cannot build the changelog") .. "\n")
+    return 2
+  end
+  io.write(result)
   return 0
 end
 
--- The first release section of a changelog that `M.main` wrote: the lines
--- after its `## [package-version](...)` heading, up to the next heading.
 function M.newest(content)
   content = content:gsub("\r\n", "\n")
   local body = content:gsub("^%s*## %[[^\n]*\n+", "")
@@ -539,13 +574,8 @@ function M.newest(content)
   return (body:gsub("%s+$", ""))
 end
 
--- The text of a release announcement: `o.subject`, a blank line, every bullet
--- of `M.newest(o.changelog)` that fits in `o.limit` characters, and, when some
--- do not fit, one closing line that names how many and where they are.
 function M.announcement(o)
   local lines, used, dropped = {o.subject, ""}, #o.subject + 2, 0
-  -- Room for the closing line, so that dropping a bullet never pushes the
-  -- announcement past the limit that dropping it was meant to respect.
   local reserve = 160
   for line in M.newest(o.changelog):gmatch("[^\n]+") do
     if used + #line + 1 <= o.limit - reserve then
@@ -563,10 +593,18 @@ function M.announcement(o)
   return table.concat(lines, "\n")
 end
 
--- Run as a script when named on the command line; `dofile` from build.lua
--- gets the table and runs nothing.
 if arg and arg[0] and arg[0]:match("extract%-changes%.lua$") then
   os.exit(M.main(arg))
 end
 
 return M
+-- -----------------------------------------------------------------------
+--   This work consists of the files docext.dtx,                         *
+--                                   docext.ins,                         *
+--                 the derived files docext.sty,                         *
+--                                   extract-changes.lua,                *
+--           the documentation files docext.pdf,                         *
+--                               and README.md.                          *
+-- -----------------------------------------------------------------------
+--
+-- End of file `extract-changes.lua'.

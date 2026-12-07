@@ -21,6 +21,7 @@
 %   This work consists of the files docext.dtx,                         *
 %                                   docext.ins,                         *
 %                 the derived files docext.sty,                         *
+%                                   extract-changes.lua,                *
 %           the documentation files docext.pdf,                         *
 %                               and README.md.                          *
 % -----------------------------------------------------------------------
@@ -56,6 +57,9 @@ executing it.
 `\DocumentMetadata{tagging=on}` the code panel is tagged as code, the result
 panel (when there is one) as a text block, and the frames are artifacts.  Under
 `l3doc`, load `latex-lab-testphase-l3doc` as well.
+- A Lua changelog extractor, `extract-changes.lua`, which turns the `\changes`
+entries of a `dtx` into `CHANGELOG.md`; a project can call it from its
+`build.lua` or `dofile` it directly.
 
 It fixes the drawbacks of the `doc` package under
 - The engines: `pTeX` and `upTeX`.
@@ -120,7 +124,7 @@ The Current Maintainer of this work is **Mingyu Xia**.
 %
 %<*package>
 %<+!driver>\GetIdInfo $Id: docext.dtx v0.3A 2026-12-07 myhsia<myhsia@outlook.com>$
-%<package>  {Extension for documenting the LaTeX source files}
+%<package>  {Extension for documenting the LaTeX source files, with a changelog extractor}
 %<package>\ProvidesExplPackage {\ExplFileName}
 %<!driver>  {\ExplFileDate} {\ExplFileVersion} {\ExplFileDescription}
 %<package>\edef \DocFileDate        {\ExplFileDate}
@@ -169,7 +173,9 @@ The Current Maintainer of this work is **Mingyu Xia**.
 % \begin{abstract}
 %   The \pkg{docext} package is an extension for documenting the \LaTeX\
 %   source files. It is based on the \pkg{doc} package and works smoothly under
-%   the \cls{l3doc}, \cls{ltxdoc}, and~\cls{article} classes.
+%   the \cls{l3doc}, \cls{ltxdoc}, and~\cls{article} classes.  It also ships
+%   \file{extract-changes.lua}, a Lua changelog extractor for the
+%   \changes entries.
 % \end{abstract}
 %
 % \section{Loading \& Configuring the Package}
@@ -321,6 +327,72 @@ The Current Maintainer of this work is **Mingyu Xia**.
 % panel (when there is one) as a text block, and the frames around them as
 % artifacts.  Under \cls{l3doc} class, load \pkg{latex-lab-testphase-l3doc} as
 % well; that package supplies the tagging support of the class itself.
+%
+% \section{The changelog extractor}
+%
+% \changes{v0.3A}{2026/12/07}{Ship \file{extract-changes.lua} as a runtime
+%   Lua module, installed at \file{tex/luatex/docext/extract-changes.lua};
+%   a project can \texttt{dofile} it and call \texttt{M.changelog} or
+%   \texttt{M.write}.}
+% \changes{v0.3A}{2026/12/07}{The extractor takes its output, repository and
+%   tag map as fields of the argument table (\texttt{output}, \texttt{repo},
+%   \texttt{tags}); the command line stays as a compatibility wrapper.}
+%
+% The package also ships \file{extract-changes.lua}, a Lua module that turns
+% the \changes entries of one or more \file{.dtx} files into the markdown of a
+% changelog.  It is the generator behind \file{CHANGELOG.md} in this
+% repository and in \pkg{LuaCJK}.
+%
+% The file is installed at \file{tex/luatex/docext/extract-changes.lua}, so a
+% project can load it from the \TeX\ Live installation with
+% \begin{quote}
+%   |local changes = dofile(kpse.find_file("extract-changes.lua", "lua"))|
+% \end{quote}
+% or, from this repository, with |dofile("scripts/extract-changes.lua")|.
+% A \file{.dtx} entry is \tn{changes}\marg{version}\marg{date}\marg{text};
+% the body may wrap with further comment lines, and the version and the date
+% stay on the first line.  The body uses the documentation markup
+% (\tn{tn}, \tn{keys}, \tn{env}, \tn{pkg}, \tn{cls}, \tn{texttt} and
+% |...|); the extractor turns it into markdown.
+%
+% \texttt{M.changelog(o)} returns the markdown.  The argument table has:
+% \begin{keyval}
+%   \item [\texttt{files}] the list of input \file{.dtx} paths; required.
+%   \item [\texttt{target}] |all| (the default) or one version such as
+%     |v0.3A|.
+%   \item [\texttt{repo}] the forge |owner/name| used by the release links;
+%     required when \texttt{target} is |all|.
+%   \item [\texttt{tags}] a table mapping a version to the tag its heading
+%     links to, for a project whose tags are not |package-version|.
+%   \item [\texttt{package}] overrides the package name derived from the
+%     input file names.
+%   \item [\texttt{output}] the file \texttt{M.write} writes.
+% \end{keyval}
+%
+% \texttt{M.write(o)} calls \texttt{M.changelog(o)} and writes the result to
+% \texttt{o.output}; it returns 0 on success and 1 when the changelog cannot
+% be built or the file cannot be written.  \texttt{M.extract(path, target)}
+% returns the entries of one file, \texttt{M.newest(content)} returns the
+% first release section, and \texttt{M.announcement(o)} turns that section
+% into the CTAN announcement.  \texttt{M.main(argv)} is the original
+% command-line entry point; it stays for \pkg{LuaCJK} and a new project calls
+% the functions directly.
+%
+% \begin{conodemo}
+%   local changes = dofile("scripts/extract-changes.lua")
+%   local errorlevel = changes.write{
+%     files  = { "docext.dtx" },
+%     target = "all",
+%     repo   = "myhsia/docext",
+%     tags   = { ["v0.3A"] = "2026-12-07" },
+%     output = "CHANGELOG.md",
+%   }
+%   os.exit(errorlevel)
+% \end{conodemo}
+%
+% The code panel above is not executed.  The installed module is the same
+% file, so a document build that only needs the extractor can load it with
+% \texttt{dofile} and \texttt{kpse.find_file} without a local copy.
 %
 % \end{documentation}
 %
@@ -923,4 +995,749 @@ The Current Maintainer of this work is **Mingyu Xia**.
 %<!driver>\file_input_stop:
 %</package>
 % \fi
+%
+% \section{The extractor source}
+%
+% \subsection{The module table and the placeholders}
+%
+% The module returns one table.  The six control characters below stand for
+% the saved material: an inline command, a verbatim span, a math formula, and
+% their closing marks.  They cannot occur in a changelog entry, so the
+% placeholders never collide with the text.
+%
+%    \begin{macrocode}
+%<*lua-tool>
+local M = {}
+
+local NUL, SOH, STX, ETX, EOT, ENQ =
+  string.char(0), string.char(1), string.char(2),
+  string.char(3), string.char(4), string.char(5)
+
+%    \end{macrocode}
+%
+% \subsection{Inline code spans}
+%
+% A markdown code span is delimited by a run of backticks one longer than the
+% longest run in its content, so a span that contains a backtick still ends
+% where it should.  A space is added when the content itself starts or ends
+% with a backtick.
+%
+%    \begin{macrocode}
+local function to_inline_code(s)
+  if not s:find("`", 1, true) then return "`" .. s .. "`" end
+  local longest = 0
+  for run in s:gmatch("`+") do
+    if #run > longest then longest = #run end
+  end
+  local delimiter = string.rep("`", longest + 1)
+  local before = s:sub(1, 1) == "`" and " " or ""
+  local after = s:sub(-1) == "`" and " " or ""
+  return delimiter .. before .. s .. after .. delimiter
+end
+
+%    \end{macrocode}
+%
+% \subsection{Reading a command argument}
+%
+% The argument of a command is read from its opening brace to the matching
+% closing brace.  A backslash protects the character after it, so |\}| does
+% not close the argument.
+%
+%    \begin{macrocode}
+local function read_arg(s, pos)
+  if s:sub(pos, pos) ~= "{" then return nil end
+  local out, i, n = {}, pos + 1, #s
+  while i <= n do
+    local c = s:sub(i, i)
+    if c == "\\" and i < n then
+      out[#out + 1] = s:sub(i, i + 1)
+      i = i + 2
+    elseif c == "}" then
+      return table.concat(out), i
+    else
+      out[#out + 1] = c
+      i = i + 1
+    end
+  end
+  return nil
+end
+
+%    \end{macrocode}
+%
+% \subsection{Replacing commands}
+%
+% |replace_cmds| walks the text from left to right, finds the earliest of the
+% named commands, reads its argument and replaces the whole call by what the
+% function returns.  The earliest occurrence wins, whatever the order of the
+% names.
+%
+%    \begin{macrocode}
+local function replace_cmds(s, names, func)
+  local out, i, n = {}, 1, #s
+  while i <= n do
+    local start, which = nil, nil
+    for _, name in ipairs(names) do
+      local found = s:find("\\" .. name .. "{", i, true)
+      if found and (not start or found < start) then
+        start, which = found, name
+      end
+    end
+    if not start then
+      out[#out + 1] = s:sub(i)
+      break
+    end
+    local content, close = read_arg(s, start + #which + 1)
+    if not content then
+      out[#out + 1] = s:sub(i)
+      break
+    end
+    out[#out + 1] = s:sub(i, start - 1)
+    out[#out + 1] = func(content)
+    i = close + 1
+  end
+  return table.concat(out)
+end
+
+%    \end{macrocode}
+%
+% \subsection{Joining CJK prose}
+%
+% A paragraph of Chinese prose broken over two lines must read as one
+% sentence, so the whitespace between two CJK characters is removed.  The
+% ranges are the CJK blocks of the Basic Multilingual Plane, the supplementary
+% ideographic planes, the CJK punctuation, the fullwidth forms, the em dash
+% and the ellipsis.  A source space is an ordinary space or one of the ASCII
+% whitespace characters.
+%
+%    \begin{macrocode}
+local function is_cjk(cp)
+  return (cp >= 0x4E00 and cp <= 0x9FFF)
+    or (cp >= 0x3400 and cp <= 0x4DBF)
+    or (cp >= 0x3000 and cp <= 0x303F)
+    or (cp >= 0xFF00 and cp <= 0xFFEF)
+    or cp == 0x2014
+    or cp == 0x2026
+    or (cp >= 0x20000 and cp <= 0x3FFFF)
+end
+
+local function is_space(cp)
+  return cp == 0x20 or (cp >= 0x09 and cp <= 0x0D)
+end
+
+%    \end{macrocode}
+%
+% |cjk_join| walks the UTF-8 code points.  After a CJK character it skips a run
+% of spaces; when the run is followed by another CJK character the spaces are
+% dropped, otherwise they are kept.  An invalid UTF-8 string is returned
+% unchanged.
+%
+%    \begin{macrocode}
+local function cjk_join(s)
+  local ok, codepoints = pcall(function()
+    local list = {}
+    for _, cp in utf8.codes(s) do list[#list + 1] = cp end
+    return list
+  end)
+  if not ok then return s end
+  local out = {}
+  local k, n = 1, #codepoints
+  while k <= n do
+    local cp = codepoints[k]
+    if is_cjk(cp) then
+      local j = k + 1
+      while j <= n and is_space(codepoints[j]) do j = j + 1 end
+      out[#out + 1] = utf8.char(cp)
+      k = (j > k + 1 and j <= n and is_cjk(codepoints[j])) and j or k + 1
+    else
+      out[#out + 1] = utf8.char(cp)
+      k = k + 1
+    end
+  end
+  return table.concat(out)
+end
+
+%    \end{macrocode}
+%
+% \subsection{Saving math and verbatim}
+%
+% A |$...$| formula is saved before the command cleaning, so the commands
+% inside it are not removed as prose markup.  A |\texttt| inside the formula
+% is unwrapped, and |\textbackslash| becomes |\backslash|.  The formula is
+% replaced by a placeholder; an unterminated |$| is left as text.
+%
+%    \begin{macrocode}
+local function save_math(s, blocks)
+  local out, i, n = {}, 1, #s
+  while i <= n do
+    local start = s:find("$", i, true)
+    if not start then
+      out[#out + 1] = s:sub(i)
+      break
+    end
+    out[#out + 1] = s:sub(i, start - 1)
+    local p, close = start + 1, nil
+    while p <= n do
+      if s:sub(p, p) == "\\" and s:sub(p + 1, p + 1) == "$" then
+        p = p + 2
+      elseif s:sub(p, p) == "$" then
+        close = p
+        break
+      else
+        p = p + 1
+      end
+    end
+    if not close or close == start + 1 then
+      out[#out + 1] = "$"
+      i = start + 1
+    else
+      local block = s:sub(start, close)
+      block = replace_cmds(block, { "texttt" }, function(arg) return arg end)
+      block = block:gsub("\\textbackslash", "\\backslash")
+      blocks[#blocks + 1] = block
+      out[#out + 1] = STX .. (#blocks - 1) .. ETX
+      i = close + 1
+    end
+  end
+  return table.concat(out)
+end
+
+%    \end{macrocode}
+%
+% The content of a saved verbatim or |\texttt| span loses the escapes that
+% protect TeX's special characters, and a |\cs| inside it is restored to a
+% backslash form because it can no longer be recognised after saving.  The
+% cleaned span is stored and a placeholder is returned.
+%
+%    \begin{macrocode}
+local function clean_verbatim(content)
+  content = content:gsub("\\textbackslash%s*", "\\")
+  content = content:gsub("\\([&%%#{}_])", "%1")
+  content = content:gsub(NUL .. "([^" .. SOH .. "]*)" .. SOH, "\\%1")
+  return content
+end
+
+local function save_verbatim(blocks, content)
+  blocks[#blocks + 1] = clean_verbatim(content)
+  return EOT .. (#blocks - 1) .. ENQ
+end
+
+%    \end{macrocode}
+%
+% |restore_code| replaces a run of adjacent code and verbatim placeholders by
+% one inline code span, so a command and a following bracketed option stay a
+% single span.  An incomplete placeholder is left as the character that started
+% it.
+%
+%    \begin{macrocode}
+local function restore_code(s, verbatim)
+  local out, i, n = {}, 1, #s
+  while i <= n do
+    local code = s:find(NUL, i, true)
+    local verb = s:find(EOT, i, true)
+    local start = nil
+    if code and (not verb or code < verb) then start = code
+    elseif verb then start = verb end
+    if not start then
+      out[#out + 1] = s:sub(i)
+      break
+    end
+    if start > i then out[#out + 1] = s:sub(i, start - 1) end
+    local pieces, p, complete = {}, start, true
+    while true do
+      local c = s:sub(p, p)
+      if c == NUL then
+        local close = s:find(SOH, p + 1, true)
+        if not close then complete = false break end
+        pieces[#pieces + 1] = "\\" .. s:sub(p + 1, close - 1)
+        p = close + 1
+      elseif c == EOT then
+        local close = s:find(ENQ, p + 1, true)
+        if not close then complete = false break end
+        local index = tonumber(s:sub(p + 1, close - 1)) or 0
+        pieces[#pieces + 1] = verbatim[index + 1] or ""
+        p = close + 1
+      else
+        break
+      end
+    end
+    if not complete then
+      out[#out + 1] = s:sub(start, start)
+      i = start + 1
+    else
+      out[#out + 1] = to_inline_code(table.concat(pieces))
+      i = p
+    end
+  end
+  return table.concat(out)
+end
+
+%    \end{macrocode}
+%
+% \subsection{Cleaning the entry body}
+%
+% The engine names of the prose are replaced by their plain text, longest
+% first so that a prefix does not swallow a longer name.  The trailing space
+% is part of the replacement, which keeps the sentence readable.
+%
+%    \begin{macrocode}
+local engines = {
+  "LaTeXiii", "LaTeX3", "XeLaTeX", "LuaLaTeX", "pdfLaTeX", "upLaTeX",
+  "ApLaTeX", "pLaTeX", "LaTeXe", "LaTeX", "XeTeX", "LuaTeX", "pdfTeX",
+  "upTeX", "ApTeX", "pTeX", "TeX",
+}
+
+local engine_text = {
+  LaTeXiii = "LaTeX3 ", LaTeX3 = "LaTeX3 ", LaTeXe = "LaTeX2e ",
+  XeLaTeX = "XeLaTeX ", LuaLaTeX = "LuaLaTeX ", pdfLaTeX = "pdfLaTeX ",
+  upLaTeX = "upLaTeX ", ApLaTeX = "ApLaTeX ", pLaTeX = "pLaTeX ",
+  LaTeX = "LaTeX ", XeTeX = "XeTeX ", LuaTeX = "LuaTeX ",
+  pdfTeX = "pdfTeX ", upTeX = "upTeX ", ApTeX = "ApTeX ", pTeX = "pTeX ",
+  TeX = "TeX ",
+}
+
+local function replace_engines(s)
+  for _, name in ipairs(engines) do
+    s = s:gsub("\\" .. name .. "\\%s", engine_text[name])
+    s = s:gsub("\\" .. name .. "{}", engine_text[name])
+    s = s:gsub("\\" .. name, engine_text[name])
+  end
+  return s
+end
+
+%    \end{macrocode}
+%
+% |clean| is the whole translation from the documentation markup to markdown.
+% It saves math, |\cs| and |\tn|, the |...| and |"..."| spans, |\texttt|,
+% |\pkg|, |\cls|, |\file|, |\env|, |\opt|, |\keys|, |\oarg|, |\marg| and
+% |\textbf|, then drops the remaining commands and collapses the whitespace.
+% The saved pieces are restored at the end.
+%
+%    \begin{macrocode}
+local function clean(text)
+  local math, verbatim = {}, {}
+  text = save_math(text, math)
+  text = replace_cmds(text, { "cs", "tn" }, function(arg)
+    return NUL .. arg .. SOH
+  end)
+  text = text:gsub("|([^|]+)|", function(content)
+    return save_verbatim(verbatim, content)
+  end)
+  text = text:gsub('"([^"]+)"', function(content)
+    return save_verbatim(verbatim, content)
+  end)
+  text = replace_cmds(text, { "texttt" }, function(content)
+    return save_verbatim(verbatim, content)
+  end)
+  text = replace_cmds(text, { "pkg", "cls", "file", "env" }, to_inline_code)
+  text = replace_cmds(text, { "opt", "keys" }, function(content)
+    local key, value = content:match("^(.-)!=(.*)$")
+    if key then return to_inline_code(key .. " = " .. value) end
+    return to_inline_code(content)
+  end)
+  text = replace_cmds(text, { "oarg" }, function(content)
+    return to_inline_code("[" .. content .. "]")
+  end)
+  text = replace_cmds(text, { "marg" }, function(content)
+    return to_inline_code("{" .. content .. "}")
+  end)
+  text = replace_cmds(text, { "textbf" }, function(content)
+    return "**" .. content .. "**"
+  end)
+  text = text:gsub("\\#", "#")
+  text = text:gsub("\\{", "{")
+  text = text:gsub("\\}", "}")
+  text = replace_engines(text)
+  text = text:gsub("\\%a+{}%s*", "")
+  text = text:gsub("\\%a+%s*", "")
+  text = text:gsub("\\%s", " ")
+  text = text:gsub("~", " ")
+  text = text:gsub("  +", " ")
+  text = text:gsub("^%s+", ""):gsub("%s+$", "")
+  text = text:gsub(STX .. "(%d+)" .. ETX, function(index)
+    return math[tonumber(index) + 1] or ""
+  end)
+  text = restore_code(text, verbatim)
+  return text
+end
+
+%    \end{macrocode}
+%
+% \subsection{Extracting the entries}
+%
+% |M.extract| reads one |.dtx| and returns its |\changes| entries in file
+% order, as a list of |{version, text}| pairs.  A CRLF checkout is normalised
+% to LF first.  An entry is the |\changes| line plus the following comment
+% lines that are neither another |\changes| nor a |\begin|; the body runs to
+% the brace that closes the third argument.
+%
+%    \begin{macrocode}
+function M.extract(path, target)
+  local file = io.open(path, "rb")
+  if not file then return nil end
+  local content = file:read("*a")
+  file:close()
+  content = content:gsub("\r\n", "\n")
+
+  local lines = {}
+  for line in (content .. "\n"):gmatch("(.-)\n") do lines[#lines + 1] = line end
+  if #lines > 0 and lines[#lines] == "" and content:sub(-1) == "\n" then
+    lines[#lines] = nil
+  end
+
+  local version = target:lower()
+  local tag = version == "all" and "\\changes{" or "\\changes{" .. target .. "}"
+  local entries = {}
+  local i = 1
+  while i <= #lines do
+    local line = lines[i]
+    if not line:find(tag, 1, true) then
+      i = i + 1
+    else
+      local text = line
+      i = i + 1
+      while i <= #lines
+        and lines[i]:match("^%%%s+%S")
+        and not lines[i]:find("\\changes{", 1, true)
+        and not lines[i]:find("\\begin{", 1, true)
+      do
+        text = text .. " " .. lines[i]:gsub("^[%% ]+", "")
+        i = i + 1
+      end
+      local open = text:find("\\changes{", 1, true)
+      local name, after = nil, nil
+      if open then
+        local first = text:find("}", open + 9, true)
+        if first then
+          name = text:sub(open + 9, first - 1)
+          local p = first + 1
+          while p <= #text and text:sub(p, p):match("%s") do p = p + 1 end
+          if text:sub(p, p) == "{" then
+            local second = text:find("}", p + 1, true)
+            if second then
+              local q = second + 1
+              while q <= #text and text:sub(q, q):match("%s") do q = q + 1 end
+              if text:sub(q, q) == "{" then after = q + 1 end
+            end
+          end
+        end
+      end
+      if name and after then
+        local depth, out, j = 1, {}, after
+        while j <= #text do
+          local c = text:sub(j, j)
+          if c == "\\" and j < #text
+            and (text:sub(j + 1, j + 1) == "{" or text:sub(j + 1, j + 1) == "}")
+          then
+            out[#out + 1] = text:sub(j, j + 1)
+            j = j + 2
+          else
+            if c == "{" then
+              depth = depth + 1
+            elseif c == "}" then
+              depth = depth - 1
+              if depth == 0 then break end
+            end
+            out[#out + 1] = c
+            j = j + 1
+          end
+        end
+        local body = table.concat(out):gsub("%s+", " ")
+        body = body:gsub("^%s+", ""):gsub("%s+$", "")
+        body = cjk_join(body)
+        body = clean(body)
+        if body ~= "" then entries[#entries + 1] = { name, body } end
+      end
+    end
+  end
+  return entries
+end
+
+%    \end{macrocode}
+%
+% \subsection{Package and version helpers}
+%
+% The package name is the common prefix of the input file stems.  A version is
+% compared by splitting it on digit runs and comparing the kinds first: the
+% text parts sort before the numbers, and the newest version comes first.
+%
+%    \begin{macrocode}
+local function basename(path)
+  local name = path:match("([^/\\]+)$") or path
+  local root = name:match("^(.*)%.[^%.]*$")
+  if root and root ~= "" then name = root end
+  return name
+end
+
+local function commonprefix(a, b)
+  local n, i = math.min(#a, #b), 1
+  while i <= n and a:sub(i, i) == b:sub(i, i) do i = i + 1 end
+  return a:sub(1, i - 1)
+end
+
+local function version_key(version)
+  local text = version:lower():gsub("^v+", "")
+  local parts, pos = {}, 1
+  while pos <= #text do
+    local first, last = text:find("%d+", pos)
+    if not first then
+      parts[#parts + 1] = { 1, text:sub(pos) }
+      break
+    end
+    if first > pos then parts[#parts + 1] = { 1, text:sub(pos, first - 1) } end
+    parts[#parts + 1] = { 0, tonumber(text:sub(first, last)) }
+    pos = last + 1
+  end
+  return parts
+end
+
+local function newer(a, b)
+  local ka, kb = version_key(a), version_key(b)
+  for i = 1, math.min(#ka, #kb) do
+    if ka[i][1] ~= kb[i][1] then return ka[i][1] > kb[i][1] end
+    if ka[i][2] ~= kb[i][2] then return ka[i][2] > kb[i][2] end
+  end
+  return #ka > #kb
+end
+
+%    \end{macrocode}
+%
+% \subsection{Building the changelog}
+%
+% |M.changelog| groups the entries by version, keeps the order of their first
+% appearance within a version, sorts the versions newest first, and returns
+% the markdown.  |o.files| is the list of input files, |o.target| is |all| or
+% one version, |o.repo| is the forge |owner/name| used by the release links,
+% |o.tags| maps a version to the tag its heading links to, and |o.package|
+% overrides the derived package name.  A heading is only written for |all|.
+%
+%    \begin{macrocode}
+function M.changelog(o)
+  o = o or {}
+  local files = o.files
+  if type(files) ~= "table" or #files == 0 then
+    return nil, "no input file"
+  end
+  local target = tostring(o.target or "all")
+  local all = target:lower() == "all"
+  local repo = o.repo
+  if all and (not repo or repo == "") then
+    return nil, "repo is required when target is all"
+  end
+  local tags = o.tags or {}
+
+  local paths = {}
+  for _, path in ipairs(files) do
+    local probe = io.open(path, "rb")
+    if probe then
+      probe:close()
+      paths[#paths + 1] = path
+    end
+  end
+  if #paths == 0 then return nil, "no readable input file" end
+
+  local names = {}
+  for _, path in ipairs(paths) do names[#names + 1] = basename(path) end
+  local package = o.package or names[1] or "package"
+  if not o.package then
+    for _, name in ipairs(names) do package = commonprefix(package, name) end
+    package = package:gsub("[-_]+$", "")
+    if package == "" and names[1] then package = names[1] end
+  end
+
+  local groups, order, seen = {}, {}, {}
+  for _, path in ipairs(paths) do
+    local entries = M.extract(path, target)
+    for _, entry in ipairs(entries or {}) do
+      local key = entry[1] .. "\0" .. entry[2]
+      if not seen[key] then
+        seen[key] = true
+        if not groups[entry[1]] then
+          groups[entry[1]] = {}
+          order[#order + 1] = entry[1]
+        end
+        table.insert(groups[entry[1]], entry[2])
+      end
+    end
+  end
+
+  local versions = {}
+  for _, version in ipairs(order) do versions[#versions + 1] = version end
+  table.sort(versions, newer)
+
+  local out = {}
+  for _, version in ipairs(versions) do
+    if all then
+      local tag = tags[version] or (package .. "-" .. version)
+      out[#out + 1] = "## [" .. package .. "-" .. version .. "]" ..
+                      "(https://github.com/" .. repo .. "/releases/tag/" ..
+                      tag .. ")\n"
+    end
+    for _, text in ipairs(groups[version]) do
+      out[#out + 1] = "- " .. text
+    end
+    out[#out + 1] = ""
+  end
+  while #out > 0 and out[#out] == "" do table.remove(out) end
+  return #out > 0 and (table.concat(out, "\n") .. "\n") or ""
+end
+
+%    \end{macrocode}
+%
+% |M.write| calls |M.changelog| and writes the result to |o.output|.  It
+% returns 0 on success and 1 when the changelog cannot be built or the file
+% cannot be written.
+%
+%    \begin{macrocode}
+function M.write(o)
+  local result, message = M.changelog(o)
+  if not result then
+    io.stderr:write((message or "cannot build the changelog") .. "\n")
+    return 1
+  end
+  local output = o and o.output
+  if not output or output == "" then
+    io.stderr:write("output is required\n")
+    return 1
+  end
+  local handle, error = io.open(output, "wb")
+  if not handle then
+    io.stderr:write("cannot write " .. output .. ": "
+      .. tostring(error) .. "\n")
+    return 1
+  end
+  handle:write(result)
+  handle:close()
+  return 0
+end
+
+%    \end{macrocode}
+%
+% \subsection{The legacy command line}
+%
+% |M.main| is the original command-line entry point.  It parses |--repo|,
+% |--tag|, |-o| and |--newest|, then calls |M.write| or |M.changelog|.  It
+% stays for \pkg{LuaCJK}, which still runs it from its |build.lua|; a new
+% project calls the functions directly.
+%
+%    \begin{macrocode}
+function M.main(argv)
+  local paths, output, repo = {}, nil, "CTeX-org/ctex-kit"
+  local newest_file, tags = nil, {}
+  local i = 1
+  while i <= #argv do
+    local arg = argv[i]
+    if arg == "-o" then
+      output = argv[i + 1]
+      i = i + 2
+    elseif arg == "--repo" then
+      repo = argv[i + 1]
+      i = i + 2
+    elseif arg == "--tag" then
+      local version, tag = (argv[i + 1] or ""):match("^([^=]+)=(.*)$")
+      if not version or tag == "" then
+        io.stderr:write("--tag expects <version>=<tag>, got "
+          .. tostring(argv[i + 1]) .. "\n")
+        return 2
+      end
+      tags[version] = tag
+      i = i + 2
+    elseif arg == "--newest" then
+      newest_file = argv[i + 1]
+      i = i + 2
+    else
+      paths[#paths + 1] = arg
+      i = i + 1
+    end
+  end
+  if newest_file then
+    local handle = io.open(newest_file, "rb")
+    if not handle then
+      io.stderr:write("cannot read " .. newest_file .. "\n")
+      return 2
+    end
+    local content = handle:read("*a")
+    handle:close()
+    io.write(M.newest(content), "\n")
+    return 0
+  end
+  if #paths < 2 then
+    io.stderr:write("usage: extract-changes.lua <dtx...> all|<version>" ..
+                    " [--repo <owner>/<name>] [--tag <version>=<tag>]" ..
+                    " [-o <file>]\n" ..
+                    "       extract-changes.lua --newest <changelog>\n")
+    return 2
+  end
+  local target = paths[#paths]
+  table.remove(paths, #paths)
+  if output then
+    local errorlevel = M.write{
+      files = paths, target = target, repo = repo, tags = tags,
+      output = output,
+    }
+    return errorlevel == 0 and 0 or 2
+  end
+  local result, message = M.changelog{
+    files = paths, target = target, repo = repo, tags = tags,
+  }
+  if not result then
+    io.stderr:write((message or "cannot build the changelog") .. "\n")
+    return 2
+  end
+  io.write(result)
+  return 0
+end
+
+%    \end{macrocode}
+%
+% \subsection{The newest section and the announcement}
+%
+% |M.newest| returns the first release section of a changelog: the lines after
+% its heading, up to the next heading.  |M.announcement| turns that section
+% into the CTAN announcement: the subject, a blank line, every bullet that
+% fits in |o.limit| characters, and one closing line naming how many were left
+% and where the full list is.
+%
+%    \begin{macrocode}
+function M.newest(content)
+  content = content:gsub("\r\n", "\n")
+  local body = content:gsub("^%s*## %[[^\n]*\n+", "")
+  body = body:match("^(.-)\n## %[") or body
+  return (body:gsub("%s+$", ""))
+end
+
+function M.announcement(o)
+  local lines, used, dropped = {o.subject, ""}, #o.subject + 2, 0
+  local reserve = 160
+  for line in M.newest(o.changelog):gmatch("[^\n]+") do
+    if used + #line + 1 <= o.limit - reserve then
+      lines[#lines + 1] = line
+      used = used + #line + 1
+    else
+      dropped = dropped + 1
+    end
+  end
+  if dropped > 0 then
+    lines[#lines + 1] = ""
+    lines[#lines + 1] = "(" .. dropped ..
+      " more changes are listed in the changelog: " .. o.url .. ")"
+  end
+  return table.concat(lines, "\n")
+end
+
+%    \end{macrocode}
+%
+% \subsection{Running as a script}
+%
+% Named on the command line, the file runs |M.main| and exits; |dofile| from a
+% |build.lua| gets the table and runs nothing.
+%
+%    \begin{macrocode}
+if arg and arg[0] and arg[0]:match("extract%-changes%.lua$") then
+  os.exit(M.main(arg))
+end
+
+return M
+%</lua-tool>
+%    \end{macrocode}
+%
 % \end{implementation}

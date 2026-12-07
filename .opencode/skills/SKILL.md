@@ -12,9 +12,9 @@ metadata:
 
 `docext` extends the LaTeX `doc`/`l3doc` documentation classes.  A session needs
 this skill because `codemo` is an I/O-plus-layout environment, not a simple
-verbatim wrapper, and because the package is released by a push to
-`announcement.md` rather than by a local upload; `CHANGELOG.md` is generated
-from the `\changes` entries and checked in CI.
+verbatim wrapper, and because the package is released by a push that changes
+`CHANGELOG.md` rather than by a local upload; the CTAN announcement and release
+notes are generated from the newest changelog section.
 
 ## Repository rules
 
@@ -89,9 +89,11 @@ compiling under tagging; the visible column is checked in the tagged manual.
 ## Changelog
 
 `CHANGELOG.md` is generated from the `\changes` entries in `docext.dtx` by
-`l3build changelog`, which runs `scripts/extract-changes.lua`.  An entry is
-feature-level, belongs to the version that shipped it, and carries the
-commit's date:
+`l3build changelog`, which uses the extractor generated from the `lua-tool`
+block of the same `dtx`.  `l3build unpack` writes the tracked copy to
+`scripts/extract-changes.lua`; its comments are prose outside `macrocode` in
+the `dtx`.  An entry is feature-level, belongs to the version that shipped it,
+and carries the commit's date:
 
 ```tex
 % \changes{v0.3A}{2026/12/07}{Provide \env{conodemo}, ...}
@@ -99,33 +101,40 @@ commit's date:
 
 Keep the version and date on the first line; continuation lines start with `%`.
 Use the extractor's markup (`\tn`, `\keys`, `\env`, `\pkg`, `\cls`, `\texttt`,
-`|…|`), not `\val` or `\meta`.  The heading names `docext-vX`; the
-`changelog_tags` table in `build.lua` gives its link the date tag.  CI fails
-when the committed `CHANGELOG.md` is stale.
+`|…|`), not `\val` or `\meta`.  A project calls the module with
+`M.write{ files = …, target = …, repo = …, tags = …, output = … }` or
+`M.changelog{…}`; `M.main` is a compatibility command line for LuaCJK.  The
+file installs at `tex/luatex/docext/extract-changes.lua`, so a project can
+`dofile(kpse.find_file("extract-changes.lua", "lua"))` once docext is in TeX
+Live.  The heading names `docext-vX`; the `changelog_tags` table in `build.lua`
+gives its link the date tag.  CI fails when the committed `CHANGELOG.md` or
+`scripts/extract-changes.lua` is stale.
 
 ## Workflows and validation
 
 ```bash
-l3build unpack
+l3build unpack             # docext.sty, README.md and scripts/extract-changes.lua
 l3build check              # four engines, must print "All checks passed"
 l3build save <name>        # bare name, no .lvt
 l3build doc                # tagged manual, no tagpdf errors or Parent-Child warnings
 l3build tag
 l3build changelog          # CHANGELOG.md from the \changes entries
-l3build ctan
+l3build ctan               # docext.zip, with extract-changes.lua
+l3build install --dry-run  # tex/latex/docext/docext.sty and tex/luatex/docext/extract-changes.lua
 bash scripts/check-extract-changes.sh   # six IDENTICAL lines against ctex-kit
 ```
 
 Release:
 
 1. bump `version`/`date` in `build.lua`;
-2. add the release's `\changes` entries and run `l3build changelog`;
-3. rewrite `announcement.md`;
-4. run the checks and `l3build doc`;
-5. commit and push to `main` **with a change to `announcement.md`**;
-6. `release.yaml` checks `CHANGELOG.md`, runs `l3build tag`,
-   `l3build ctan --dev`, and `l3build upload`, creates the date tag and the
-   GitHub release.
+2. add the release's `\changes` entries, run `l3build unpack` and
+   `l3build changelog`;
+3. run the checks and `l3build doc`;
+4. commit and push to `main` **with a change to `CHANGELOG.md`**;
+5. `release.yaml` checks the generated extractor and `CHANGELOG.md`, runs
+   `l3build tag`, `l3build ctan --dev`, and `l3build upload`, composes the
+   GitHub release notes from the newest `CHANGELOG.md` section, creates the
+   date tag and the GitHub release.
 
 Do not run `l3build upload` locally.  After CTAN processes the release, install
 with `sudo l3build install --full`.

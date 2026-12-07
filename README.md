@@ -19,6 +19,9 @@ executing it.
 `\DocumentMetadata{tagging=on}` the code panel is tagged as code, the result
 panel (when there is one) as a text block, and the frames are artifacts.  Under
 `l3doc`, load `latex-lab-testphase-l3doc` as well.
+- A Lua changelog extractor, `extract-changes.lua`, which turns the `\changes`
+entries of a `dtx` into `CHANGELOG.md`; a project can call it from its
+`build.lua` or `dofile` it directly.
 
 It fixes the drawbacks of the `doc` package under
 - The engines: `pTeX` and `upTeX`.

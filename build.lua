@@ -13,38 +13,24 @@ uploader            = "Mingyu Xia"
 maintainid          = "myhsia"
 email               = "myhsia@outlook.com"
 repository          = "https://github.com/" .. maintainid .. "/" .. module
-summary             = "Extension for documenting the LaTeX source files"
-description         = "The `docext` package is an extension for documenting the LaTeX source files."
+summary             = "Extension for documenting LaTeX source files, with a changelog extractor"
+description         = "The `docext` package is an extension for documenting the LaTeX source files, with a Lua changelog extractor."
 
 --[==========================================================================[--
     Configuration: Check, Tag, Pack, Upload     Do NOT Modify if Unnecessary
 --]==========================================================================]--
 checkengines        = {"pdftex", "xetex", "uptex", "luatex"}
+installfiles        = {"*.sty", "*.lua"}
+tdslocations        = {
+  "tex/latex/docext/docext.sty",
+  "tex/luatex/docext/extract-changes.lua",
+}
 cleanfiles          = {"*.log", "*.pdf", "*.zip", "*.curlopt"}
 ctanzip             = module
 excludefiles        = {"*~"}
 textfiles           = {"README.md", "LICENSE", "*.lua"}
 typesetexe          = "latexmk -pdf -pdflatex=pdflatex-dev"
 typesetruns         = 1
-uploadconfig  = {
-  note              = "0.2E is still pending. Please merge this 0.2F upload with the pending 0.2E update; 0.2F fixes the keyval label alignment introduced by the tagging support and should be the current release.",
-  announcement_file = "announcement.md",
-  pkg               = module,
-  version           = version .. " " .. date,
-  author            = maintainer,
-  uploader          = uploader,
-  email             = email,
-  summary           = summary,
-  description       = description,
-  license           = "lppl1.3c",  
-  ctanPath          = "/macros/latex/contrib/" .. module,
-  home              = "",
-  bugtracker        = repository .. "/issues",
-  support           = repository .. "/issues",
-  repository        = repository,
-  development       = "https://github.com/" .. maintainid,
-  update            = true
-}
 function update_tag(file, content, tagname, tagdate)
   tagname = version
   tagdate = date
@@ -98,7 +84,39 @@ local changelog_tags = {
   ["v0.3A"] = "2026-12-07",
 }
 
-local extract_changes = dofile("scripts/extract-changes.lua")
+-- The extractor is generated from `docext.dtx`; keep the tracked copy under
+-- `scripts/` in step with it after an unpack.  The target list captures the
+-- original function, so both the global and the target are replaced.
+local l3build_unpack = target_list.unpack.func
+function unpack(names)
+  local errorlevel = l3build_unpack(names)
+  if errorlevel ~= 0 then return errorlevel end
+  mkdir("scripts")
+  return cp("extract-changes.lua", unpackdir, "scripts")
+end
+target_list.unpack.func = unpack
+
+local extract_changes
+local function changes_module(fresh)
+  if extract_changes then return extract_changes end
+  local unpacked = unpackdir .. "/extract-changes.lua"
+  local tracked = "scripts/extract-changes.lua"
+  local path
+  if fresh then
+    if unpack() ~= 0 then return nil end
+    path = unpacked
+  elseif fileexists(unpacked) then
+    path = unpacked
+  elseif fileexists(tracked) then
+    path = tracked
+  else
+    if unpack() ~= 0 then return nil end
+    path = unpacked
+  end
+  if not fileexists(path) then return nil end
+  extract_changes = dofile(path)
+  return extract_changes
+end
 
 local function readfile(path)
   local handle = assert(io.open(path, "rb"))
@@ -107,18 +125,56 @@ local function readfile(path)
   return content
 end
 
+local ctan_form = {
+  note              = "",
+  pkg               = module,
+  version           = version .. " " .. date,
+  author            = maintainer,
+  uploader          = uploader,
+  email             = email,
+  summary           = summary,
+  description       = description,
+  license           = "lppl1.3c",
+  ctanPath          = "/macros/latex/contrib/" .. module,
+  home              = "",
+  bugtracker        = repository .. "/issues",
+  support           = repository .. "/issues",
+  repository        = repository,
+  development       = "https://github.com/" .. maintainid,
+  update            = true
+}
+
+-- The announcement is built on first access from the newest CHANGELOG.md
+-- section, so `check`, `doc` and `ctan` do not need the extractor; `upload`
+-- does.  The tracked extractor is enough for `ctan.yaml`, which has no
+-- unpacked tree.
+setmetatable(ctan_form, {
+  __index = function(form, key)
+    if key ~= "announcement" then return nil end
+    local changes = changes_module(false)
+    if not changes then return nil end
+    local value = changes.announcement{
+      changelog = readfile("CHANGELOG.md"),
+      subject   = module .. " " .. version .. ": " .. summary,
+      url       = repository .. "/blob/main/CHANGELOG.md",
+      limit     = 8192,
+    }
+    rawset(form, key, value)
+    return value
+  end,
+})
+uploadconfig = ctan_form
+
 local function changelog(names)
-  local argv = {
-    module .. ".dtx", "all", "--repo", changelog_repo, "-o", "CHANGELOG.md"
+  local changes = changes_module(true)
+  if not changes then return 1 end
+  local errorlevel = changes.write{
+    files  = {module .. ".dtx"},
+    target = "all",
+    repo   = changelog_repo,
+    tags   = changelog_tags,
+    output = "CHANGELOG.md",
   }
-  local versions = {}
-  for name in pairs(changelog_tags) do versions[#versions + 1] = name end
-  table.sort(versions)
-  for _, name in ipairs(versions) do
-    argv[#argv + 1] = "--tag"
-    argv[#argv + 1] = name .. "=" .. changelog_tags[name]
-  end
-  local errorlevel = extract_changes.main(argv)
   if errorlevel ~= 0 then return errorlevel end
   local content = readfile("CHANGELOG.md")
   for byte = 0, 5 do
@@ -164,4 +220,17 @@ target_list.changelog =
   {
     desc = "Regenerates CHANGELOG.md from the \\changes entries",
     func = changelog
+  }
+
+local function release_notes(names)
+  local changes = changes_module(false)
+  if not changes then return 1 end
+  io.write(changes.newest(readfile("CHANGELOG.md")), "\n")
+  return 0
+end
+
+target_list["release-notes"] =
+  {
+    desc = "Prints the newest CHANGELOG.md section for the GitHub release",
+    func = release_notes
   }

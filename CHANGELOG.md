@@ -1,5 +1,7 @@
 ## [docext-v0.3A](https://github.com/myhsia/docext/releases/tag/2026-12-07)
 
+- Ship `extract-changes.lua` as a runtime Lua module, installed at `tex/luatex/docext/extract-changes.lua`; a project can `dofile` it and call `M.changelog` or `M.write`.
+- The extractor takes its output, repository and tag map as fields of the argument table (`output`, `repo`, `tags`); the command line stays as a compatibility wrapper.
 - Provide `conodemo`, the code panel of `codemo*` on its own: its body is typeset but never executed.
 - Provide the `gobble` option: each code line loses up to that many leading spaces before it is written (default 2; `gobble = 0` keeps the source indentation), in `codemo`, `codemo*` and `conodemo`.
 - The panels of `codemo`, `codemo*` and `conodemo` share one helper; the inset is `2\smallttwd - \fboxsep`, so the content begins `2\smallttwd` from the inner frame edge, and the starred panels and `conodemo` keep their width with that inset inside it.

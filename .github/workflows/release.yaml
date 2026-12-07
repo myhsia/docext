@@ -3,7 +3,7 @@ name: Publish New Release
 on:
   push:
     paths:
-      - "announcement.md"
+      - "CHANGELOG.md"
   workflow_dispatch:
 
 jobs:
@@ -20,6 +20,8 @@ jobs:
           package_file: .github/tl_packages
       - name: CHANGELOG.md must be up to date
         run: |
+          l3build unpack
+          git diff --exit-code -- scripts/extract-changes.lua
           l3build changelog
           git add -N -- CHANGELOG.md
           if git diff --exit-code -- CHANGELOG.md; then
@@ -52,6 +54,8 @@ jobs:
           echo "MODULE=$MODULE" >> $GITHUB_ENV
           echo "VERSION=$VERSION" >> $GITHUB_ENV
           echo "DATE=$DATE" >> $GITHUB_ENV
+      - name: Compose the release notes
+        run: l3build release-notes > release-notes.md
       - name: Create date tag
         run: |
           TAG_NAME="${{ env.DATE }}"
@@ -73,6 +77,6 @@ jobs:
           tag_name: ${{ env.TAG_NAME }}
           name: ${{ env.RLS_NAME }}
           files: ${{ env.ZIP_NAME }}
-          body_path: announcement.md
+          body_path: release-notes.md
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
