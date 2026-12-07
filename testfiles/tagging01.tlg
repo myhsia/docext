@@ -3,8 +3,14 @@ Don't change this file in any respect.
 \l__codedoc_codemo_iow=\write...
 File: "tagging01.codemo.vrb"  (verbatim)
 (tagging01.codemo.vrb)
+File: "tagging01.codemo.vrb"  (verbatim)
 ============================================================
 TEST 1: tagging does not disturb the codemo box
+============================================================
+panel box width: 500.0pt
+============================================================
+============================================================
+TEST 2: tagging does not disturb the conodemo box
 ============================================================
 panel box width: 500.0pt
 ============================================================

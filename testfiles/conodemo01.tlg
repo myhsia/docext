@@ -1,0 +1,16 @@
+This is a generated file for the l3build validation system.
+Don't change this file in any respect.
+\l__codedoc_codemo_iow=\write...
+File: "conodemo01.codemo.vrb"  (verbatim)
+LaTeX Font Info:    External font `cmex10' loaded for size
+(Font)              <7> on input line ....
+LaTeX Font Info:    External font `cmex10' loaded for size
+(Font)              <5> on input line ....
+File: "conodemo01.codemo.vrb"  (verbatim)
+============================================================
+TEST 1: conodemo never executes its body and keeps the panel geometry
+============================================================
+width difference: 0.0pt
+height difference: 0.0pt
+width minus the composition: 0.0pt
+============================================================

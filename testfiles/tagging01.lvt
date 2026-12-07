@@ -29,8 +29,18 @@ tagged
 \end{codemo}
 }
 
+\setbox1=\vbox{\hsize=500pt \linewidth=\hsize
+\begin{conodemo}
+tagged
+\end{conodemo}
+}
+
 \TEST{tagging does not disturb the codemo box}{
   \TYPE{panel box width: \the\wd0}
+}
+
+\TEST{tagging does not disturb the conodemo box}{
+  \TYPE{panel box width: \the\wd1}
 }
 
 \END

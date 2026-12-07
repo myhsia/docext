@@ -4,6 +4,9 @@
 \hfuzz=\maxdimen
 \usepackage{docext}
 
+\newdimen\testwidth
+\testwidth=500pt
+
 \begin{document}
 
 \START
@@ -13,6 +16,9 @@
 % so the sum of the two panel widths is compared: the panels are fixed
 % widths, and the numbers themselves depend on the monospaced font of the
 % engine.
+% The line is also measured against its composition, so a panel height or
+% width expression that leaks text (as the height's `+ .48ex` does without
+% \pkg{calc}) or a missing inset compensation shows up as a nonzero number.
 % The demos stay outside \TEST, because a verbatim body cannot be read from a
 % macro argument.
 
@@ -24,13 +30,13 @@
   \setbox#2=\hbox{\unhbox9}%
 }
 
-\setbox0=\vbox{\hsize=500pt \linewidth=\hsize
+\setbox0=\vbox{\hsize=\testwidth \linewidth=\hsize
 \begin{codemo}
 plain text
 \end{codemo}
 }
 
-\setbox1=\vbox{\hsize=500pt \linewidth=\hsize
+\setbox1=\vbox{\hsize=\testwidth \linewidth=\hsize
 \begin{codemo}
 \vbox{\hbox{abc}}
 \end{codemo}
@@ -40,6 +46,8 @@ plain text
   \panelwidth{0}{2}
   \panelwidth{1}{3}
   \TYPE{difference: \the\dimexpr\wd2-\wd3\relax}
+  \TYPE{line width minus the composition:
+    \the\dimexpr\wd2-.96\testwidth-4\fboxsep-4\fboxrule\relax}
 }
 
 \END

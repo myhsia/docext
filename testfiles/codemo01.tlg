@@ -13,4 +13,5 @@ File: "codemo01.codemo.vrb"  (verbatim)
 TEST 1: a text body and a single-box body give the same panel width
 ============================================================
 difference: 0.0pt
+line width minus the composition: 0.0pt
 ============================================================

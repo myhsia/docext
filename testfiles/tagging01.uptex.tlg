@@ -7,8 +7,14 @@ LaTeX Font Info:    External font `cmex10' loaded for size
 LaTeX Font Info:    External font `cmex10' loaded for size
 (Font)              <5> on input line ....
 (tagging01.codemo.vrb)
+File: "tagging01.codemo.vrb"  (verbatim)
 ============================================================
 TEST 1: tagging does not disturb the codemo box
+============================================================
+panel box width: 500.0pt
+============================================================
+============================================================
+TEST 2: tagging does not disturb the conodemo box
 ============================================================
 panel box width: 500.0pt
 ============================================================

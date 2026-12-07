@@ -1,6 +1,6 @@
 ---
 name: docext
-description: Use when working on docext — the codedemo/keyval documentation extension, its tagging support, its four-engine tests, or its GitHub-Actions CTAN release.
+description: Use when working on docext — the codemo/conodemo/keyval documentation extension, its tagging support, its four-engine tests, or its GitHub-Actions CTAN release.
 license: MIT
 compatibility: opencode
 metadata:
@@ -23,7 +23,7 @@ skill.  This skill carries only the project's architecture.
 
 ## Background
 
-The package has three interfaces:
+The package has four interfaces:
 
 - `\keys`, `\val`, `\TF`, `\TTF`, `\TFF`, and the `keyval` environment for
   typesetting key-value lists.  They share `enumitem` and the `keyval` list
@@ -33,6 +33,8 @@ The package has three interfaces:
   `\jobname.codemo.vrb`, then typeset the code in a monospaced `\parbox` and
   execute the body in a second `\parbox` inside `\fbox` frames.  The width
   ratio comes from the `ratio` package option (default `.625`).
+- `conodemo`, which shares that start/finish machinery and draws only the
+  `codemo*` code panel.  Its body is typeset and never executed.
 - A small set of `l3doc` patches: `\meta`, the section counter at the start of
   a `documentation` environment, the `macrocode` font, and the `l3doc`
   warning filter.
@@ -40,8 +42,15 @@ The package has three interfaces:
 ## Current work
 
 `codemo` is the part that needs care.  `\@@_codemo_start:` opens the write
-stream and lets `verbatim` process the body; `\@@_codemo_end:Nn` closes it,
-counts its lines, and builds the two panels.  The result panel starts with
+stream and lets `verbatim` process the body; `\@@_codemo_finish:` closes it and
+counts its lines; `\@@_codemo_panel:nnn` draws one framed panel; and
+`\@@_codemo_end:Nn` assembles the two panels of `codemo`/`codemo*`.
+`\@@_conodemo_end:` draws the single `codemo*` code panel and omits
+`\file_input:n`, so a `conodemo` body is never executed.  The panel helper owns
+the single left inset, `2\smallttwd − \fboxsep`, so the content begins two
+code-font characters from the inner frame edge in every panel.  Each written
+code line loses up to `gobble` leading spaces (literal per line, default 2;
+`gobble = 0` keeps the source).  The result panel starts with
 `\mode_leave_vertical:` so a body that is a single vertical box (for example
 LuaCJK's `CJKfilltwosides`) does not shrink the panel.  The panel widths use
 `\dim_eval:n`, not `\setlength` arithmetic, so the package works in `article`
@@ -67,8 +76,8 @@ compiling under tagging; the visible column is checked in the tagged manual.
 ## Conventions
 
 - `%<@@=docext>` names the namespace; private names are `\@@_...`.
-- `codemo` is kept outside `\TEST` in tests because a verbatim body cannot be
-  read from a macro argument.
+- `codemo` and `conodemo` are kept outside `\TEST` in tests because a verbatim
+  body cannot be read from a macro argument.
 - The test matrix is `pdftex`, `xetex`, `uptex`, `luatex`.  A transcript that
   depends on a font loaded only by upTeX needs `name.uptex.tlg`; l3build picks
   it automatically.

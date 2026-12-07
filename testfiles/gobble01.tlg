@@ -1,0 +1,31 @@
+This is a generated file for the l3build validation system.
+Don't change this file in any respect.
+\l__codedoc_codemo_iow=\write...
+File: "gobble01.codemo.vrb"  (verbatim)
+LaTeX Font Info:    External font `cmex10' loaded for size
+(Font)              <7> on input line ....
+LaTeX Font Info:    External font `cmex10' loaded for size
+(Font)              <5> on input line ....
+============================================================
+TEST 1: the default gobble removes two leading spaces per line
+============================================================
+default:leading=0
+default:leading=2
+default:leading=0
+============================================================
+File: "gobble01.codemo.vrb"  (verbatim)
+============================================================
+TEST 2: gobble = 0 keeps the source indentation
+============================================================
+zero:leading=2
+zero:leading=4
+zero:leading=0
+============================================================
+File: "gobble01.codemo.vrb"  (verbatim)
+============================================================
+TEST 3: gobble = 4 removes four leading spaces per line
+============================================================
+four:leading=2
+four:leading=4
+four:leading=0
+============================================================

@@ -1,0 +1,56 @@
+\input{regression-test}
+
+\documentclass{article}
+\hfuzz=\maxdimen
+\usepackage{docext}
+
+\newdimen\testwidth
+\testwidth=500pt
+
+\begin{document}
+
+\START
+
+% A conodemo typesets its body and never executes it, so a control sequence
+% that does not exist is a safe body.  The panel is fixed-width and its height
+% is the body line count times \baselineskip, so two bodies that differ by one
+% line differ by exactly one \baselineskip in height and not at all in width.
+% The panel is also measured against its composition, so a change to the
+% `2\smallttwd - \fboxsep` inset or its width compensation shows up.
+% The demos stay outside \TEST, because a verbatim body cannot be read from a
+% macro argument.
+
+\setbox0=\vbox{\hsize=\testwidth \linewidth=\hsize
+\begin{conodemo}
+\undefinedmacro
+\end{conodemo}
+}
+
+\setbox1=\vbox{\hsize=\testwidth \linewidth=\hsize
+\begin{conodemo}
+\undefinedmacro
+second line
+\end{conodemo}
+}
+
+\edef\heightdifference
+  {\the\dimexpr\ht1-\ht0-\baselineskip\relax}
+
+\def\panelline#1#2{%
+  % #1: a vbox holding one conodemo, #2: receives the line box
+  \setbox#1=\vbox{\unvbox#1 \unskip \unskip \global\setbox9=\lastbox}%
+  \setbox#2=\hbox{\unhbox9}%
+}
+
+\TEST{conodemo never executes its body and keeps the panel geometry}{
+  \panelline{0}{2}
+  \panelline{1}{3}
+  \TYPE{width difference: \the\dimexpr\wd2-\wd3\relax}
+  \TYPE{height difference: \heightdifference}
+  \TYPE{width minus the composition:
+    \the\dimexpr\wd2-.96\testwidth+.8pt-2\smallttwd-\fboxsep-2\fboxrule\relax}
+}
+
+\END
+
+\end{document}

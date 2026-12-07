@@ -1,0 +1,79 @@
+\input{regression-test}
+
+\documentclass{article}
+\hfuzz=\maxdimen
+\usepackage{docext}
+
+\newread\testread
+
+\ExplSyntaxOn
+\cs_new_protected:Npn \testlead #1#2
+  {
+    \str_set:Nx \l_tmpa_str { \exp_args:NV \tl_to_str:n #1 }
+    \int_zero:N \l_tmpa_int
+    \bool_while_do:nn
+      { \str_if_eq_p:ee { \str_head:N \l_tmpa_str } { ~ } }
+      {
+        \int_incr:N \l_tmpa_int
+        \str_set:Nx \l_tmpa_str { \str_tail:N \l_tmpa_str }
+      }
+    \TYPE{#2:leading=\int_use:N \l_tmpa_int}
+  }
+\ExplSyntaxOff
+
+\begin{document}
+
+\START
+
+% gobble is literal: up to its value in leading spaces is removed from each
+% written code line.  The .vrb is the shared source of the code panel and the
+% executable demo, so the test reads it back and counts the leading spaces of
+% each line.  The bodies stay outside \TEST, because a verbatim body cannot be
+% read from a macro argument.
+
+\def\showvrb#1{%
+  \openin\testread=\jobname.codemo.vrb
+  \readline\testread to \vrbline
+  \testlead\vrbline{#1}
+  \readline\testread to \vrbline
+  \testlead\vrbline{#1}
+  \readline\testread to \vrbline
+  \testlead\vrbline{#1}
+  \closein\testread
+}
+
+\begin{conodemo}
+  alpha
+    beta
+gamma
+\end{conodemo}
+
+\TEST{the default gobble removes two leading spaces per line}{
+  \showvrb{default}
+}
+
+\docextset{gobble = 0}
+\begin{conodemo}
+  alpha
+    beta
+gamma
+\end{conodemo}
+
+\TEST{gobble = 0 keeps the source indentation}{
+  \showvrb{zero}
+}
+
+\docextset{gobble = 4}
+\begin{conodemo}
+      alpha
+        beta
+gamma
+\end{conodemo}
+
+\TEST{gobble = 4 removes four leading spaces per line}{
+  \showvrb{four}
+}
+
+\END
+
+\end{document}

@@ -48,11 +48,14 @@ The `docext` package is an extension for documenting LaTeX source files.
 
 It provides
 - An elegant way to typeset the `key-value` list.
-- The `codedemo` enviornment for typesetting the code within a `verbatim` and a
+- The `codemo` environment for typesetting the code within a `verbatim` and a
 `demo` environment at the same time.
-- Tagged-PDF output for `codemo`: with `\DocumentMetadata{tagging=on}` the code
-panel is tagged as code, the result panel as a text block, and the frames are
-artifacts.  Under `l3doc`, load `latex-lab-testphase-l3doc` as well.
+- The `conodemo` environment for typesetting the code inside a frame without
+executing it.
+- Tagged-PDF output for `codemo` and `conodemo`: with
+`\DocumentMetadata{tagging=on}` the code panel is tagged as code, the result
+panel (when there is one) as a text block, and the frames are artifacts.  Under
+`l3doc`, load `latex-lab-testphase-l3doc` as well.
 
 It fixes the drawbacks of the `doc` package under
 - The engines: `pTeX` and `upTeX`.
@@ -173,6 +176,9 @@ The Current Maintainer of this work is **Mingyu Xia**.
 %   \item [\keys{delimiter}] \val{string}: Delimiter between the keys.
 %   \item [\keys{ratio}] \val{fp num}: Ratio of the boxes' widths
 %   in~\env{codemo} environment (Default: |0.625|).
+%   \item [\keys{gobble}] \val{int}: Leading spaces removed from each code line,
+%   up to this value, in the \env{codemo} and \env{conodemo} environments
+%   (Default: |2|).
 % \end{keyval}
 %
 % Apart from configuring the package with the package options, users can
@@ -249,14 +255,36 @@ The Current Maintainer of this work is **Mingyu Xia**.
 % \docextset{ratio = .625}
 % \noindent \DescribeEnv{codemo, codemo*}
 % Typeset the code on the left hand side and then execute the code in the right
-% hand side, while the star version will put the code above the demo.
+% hand side, while the star version will stack the code and the demo vertically.
 % \begin{quote}
 %  |\begin{codemo(*)}|\\
 %  |  Code needs to be typeset in verbatim and demoed|\\
 %  |\end{codemo(*)}|
 % \end{quote}
 % The effect is the same as the demos in the introductions of the functions
-% above.
+% above.  Each code line loses up to \keys{gobble} leading spaces
+% (Default: |2|); set \keys{gobble = 0} to keep the source indentation.
+%
+% \noindent \DescribeEnv{conodemo}
+% Typeset the code inside a frame without executing it: it is the code panel of
+% \env{codemo*} on its own.
+% \begin{quote}
+%  |\begin{conodemo}|\\
+%  |  Code typeset in verbatim, but not executed|\\
+%  |\end{conodemo}|
+% \end{quote}
+% The code panel obeys the same \keys{gobble} key as \env{codemo}; the example
+% below is shown as typed after gobbling, and none of it is executed.
+% \iffalse
+%<*example>
+% \fi
+\begin{conodemo}
+  \keys [font = \sl] {keya, keyb, keyc}
+\end{conodemo}
+% \iffalse
+%</example>
+% \fi
+%
 % \noindent \DescribeEnv{keyval}
 % Itemize-type environment for typesetting the keys.
 % \begin{quote}
@@ -269,15 +297,15 @@ The Current Maintainer of this work is **Mingyu Xia**.
 %
 % \subsection{Tagged PDF}
 %
-% The \env{codemo} environment cooperates with the \LaTeX{} tagging project.
-% A document that declares
+% The \env{codemo} and \env{conodemo} environments cooperate with the \LaTeX{}
+% tagging project.  A document that declares
 % \begin{quote}
 % |\DocumentMetadata{tagging=on}|
 % \end{quote}
 % before \tn{documentclass} gets the code panel tagged as code, the result
-% panel as a text block, and the frames around them as artifacts.  Under the
-% \cls{l3doc} class, load \pkg{latex-lab-testphase-l3doc} as well; that package
-% supplies the tagging support of the class itself.
+% panel (when there is one) as a text block, and the frames around them as
+% artifacts.  Under \cls{l3doc} class, load \pkg{latex-lab-testphase-l3doc} as
+% well; that package supplies the tagging support of the class itself.
 %
 % \end{documentation}
 %
@@ -323,14 +351,18 @@ The Current Maintainer of this work is **Mingyu Xia**.
 %     \l_@@_codemo_iow,
 %     \l_@@_codemo_ior,
 %     \l_@@_codemo_int,
-%     \l_@@_codemo_name_tl
+%     \l_@@_codemo_gobble_int,
+%     \l_@@_codemo_name_tl,
+%     \l_@@_codemo_line_str
 %   }
 % Variables used in \cs{@@_codemo_start:} and \cs{@@_codemo_end:Nn}.
 %    \begin{macrocode}
 \iow_new:N   \l_@@_codemo_iow
 \ior_new:N   \l_@@_codemo_ior
 \int_new:N   \l_@@_codemo_int
+\int_new:N   \l_@@_codemo_gobble_int
 \tl_const:Nn \l_@@_codemo_name_tl {\jobname.codemo.vrb}
+\str_new:N   \l_@@_codemo_line_str
 %    \end{macrocode}
 % \end{variable}
 %
@@ -380,6 +412,8 @@ The Current Maintainer of this work is **Mingyu Xia**.
   {
     ratio       .fp_set:N  = \g_@@_codemo_ratio_fp,
       ratio     .initial:n = { .625 },
+    gobble      .int_set:N = \l_@@_codemo_gobble_int,
+      gobble    .initial:n = { 2 },
   }
 %    \end{macrocode}
 % \end{variable}
@@ -642,8 +676,16 @@ The Current Maintainer of this work is **Mingyu Xia**.
   }
 %    \end{macrocode}
 %
-% \begin{macro}{\@@_codemo_start:, \@@_codemo_end:Nn}
-% Auxiliary commands of the \env{codemo} environment.
+% \noindent \DescribeEnv{conodemo}
+% Environment for typesetting the code in a frame without executing it.
+%    \begin{macrocode}
+\DeclareDocumentEnvironment { conodemo } { } { \@@_codemo_start: }
+  { \@@_conodemo_end: }
+%    \end{macrocode}
+%
+% \begin{macro}{\@@_codemo_start:, \@@_codemo_finish:}
+% Auxiliary commands shared by the \env{codemo} and \env{conodemo}
+% environments.
 %    \begin{macrocode}
 \cs_new_protected:Npn \@@_codemo_start:
   {
@@ -651,6 +693,10 @@ The Current Maintainer of this work is **Mingyu Xia**.
 % The I/O streams part\footnote{By modifying \href
 %   {https://github.com/AlphaZTX/physics2/blob/main/doc/phy2docdef.tex}^^A
 %   {@AlphaZTX's \file{phy2docdef.tex}} magically using LaTeX3.}.
+% The body is written line by line; \keys{gobble} leading spaces are removed
+% from each line before it is written, so the code panel and the executable
+% copy agree.  The line is turned into a string first, which makes the active
+% spaces of the verbatim body ordinary characters.
 %    \begin{macrocode}
     \group_begin:
       \@bsphack
@@ -659,12 +705,24 @@ The Current Maintainer of this work is **Mingyu Xia**.
       \dospecials \char_set_catcode_active:N \^^M
       \cs_set:Npn \verbatim@processline
         {
-          \exp_args:NNo \iow_now:Nn
-            \l_@@_codemo_iow { \int_use:N \verbatim@line }
+          \str_set:Nx \l_@@_codemo_line_str
+            { \exp_args:NV \tl_to_str:n \verbatim@line }
+          \int_step_inline:nn
+            { \int_max:nn { 0 } { \l_@@_codemo_gobble_int } }
+            {
+              \str_if_eq:eeTF
+                { \str_head:N \l_@@_codemo_line_str } { ~ }
+                {
+                  \str_set:Nx \l_@@_codemo_line_str
+                    { \str_tail:N \l_@@_codemo_line_str }
+                }
+                { }
+            }
+          \iow_now:NV \l_@@_codemo_iow \l_@@_codemo_line_str
         }
       \verbatim@start
   }
-\cs_new_protected:Npn \@@_codemo_end:Nn #1#2
+\cs_new_protected:Npn \@@_codemo_finish:
   {
       \iow_close:N \l_@@_codemo_iow
       \@esphack
@@ -674,46 +732,89 @@ The Current Maintainer of this work is **Mingyu Xia**.
     \int_zero:N \l_@@_codemo_int
     \ior_map_inline:Nn \l_@@_codemo_ior
       { \int_incr:N \l_@@_codemo_int }
+  }
 %    \end{macrocode}
+% \end{macro}
+%
+% \begin{macro}{\@@_codemo_inset:}
+% The distance between the frame and the content.  The panel body is set in
+% \tn{small} and \tn{fbox} already adds \tn{fboxsep}, so the inset is
+% |2\smallttwd - \fboxsep|: the gap is then exactly two typewriter characters
+% of the code font.  The zero floor guards a document that enlarges
+% \tn{fboxsep}.
+%    \begin{macrocode}
+\cs_new:Npn \@@_codemo_inset:
+  { \dim_max:nn { \c_zero_dim } { 2\smallttwd - \fboxsep } }
+%    \end{macrocode}
+% \end{macro}
+%
+% \begin{macro}{\@@_codemo_panel:nn}
+% One framed panel: \meta{width} is a dimension expression and \meta{body} the
+% material to set.  Every panel carries the same inset, so the content begins
+% |2\smallttwd| from the inner frame edge.  The two unstarred panels subtract
+% it from their widths, so the outer box keeps the size the ratio prescribes;
+% the starred panels and \env{conodemo} keep their width and carry the inset
+% inside it.
+%    \begin{macrocode}
+\cs_new_protected:Npn \@@_codemo_panel:nn #1#2
+  {
+    \fbox
+      {
+        \null \skip_horizontal:n { \@@_codemo_inset: }
+        \parbox [ c ]
+          [ \dim_eval:n { \l_@@_codemo_int \baselineskip + .48ex } ]
+          { \dim_eval:n {#1} } { \small #2 }
+      }
+  }
+%    \end{macrocode}
+% \end{macro}
+%
+% \begin{macro}{\@@_codemo_end:Nn, \@@_conodemo_end:}
 % The typeset part.
-% Both panel widths are arithmetic expressions, so \cs{dim_eval:n} turns each
-% into a single dimension: \tn{setlength} understands the subtraction only
-% with \pkg{calc} loaded, which the \cls{l3doc} class does but
-% \cls{article} does not.
+% Every panel width and height is an arithmetic expression, so \cs{dim_eval:n}
+% turns each into a single dimension: \tn{setlength} understands the addition
+% and subtraction only with \pkg{calc} loaded, which the \cls{l3doc} class does
+% but \cls{article} does not.
 % The result panel is a \tn{parbox}, which takes its width from its content,
 % so the body starts with \cs{mode_leave_vertical:}: a body that is a single
 % vertical box, as a display-like environment produces, would otherwise leave
 % the frame as wide as that box.
+% The \env{conodemo} draws the code panel of \env{codemo*} alone and never
+% inputs the file, so its body is never executed.
 %    \begin{macrocode}
+\cs_new_protected:Npn \@@_codemo_end:Nn #1#2
+  {
+    \@@_codemo_finish:
     \par \smallskip
     \group_begin:
       \dim_set:Nn \parindent { \c_zero_skip }
-      \fbox
+      \@@_codemo_panel:nn
         {
-          \bool_if:NT #1 { \null \skip_horizontal:n { 2\ttwd } }
-          \parbox [ c ] [ \l_@@_codemo_int \baselineskip + .48ex ]
-            {
-              \dim_eval:n
-                {
-                  \fp_eval:n { \bool_if:NTF #1 { 1 } {#2} * .96 }
-                  \linewidth \bool_if:NT #1 { -.8pt }
-                }
-            } { \small \verbatiminput \l_@@_codemo_name_tl }
+          \fp_eval:n { \bool_if:NTF #1 { 1 } {#2} * .96 }
+          \linewidth \bool_if:NTF #1 { -.8pt } { - \@@_codemo_inset: }
         }
+        { \verbatiminput \l_@@_codemo_name_tl }
       \bool_if:NTF #1
         { \par \skip_vertical:n { -1.5pt } } { \hfill }
-      \fbox
+      \@@_codemo_panel:nn
         {
-          \null \skip_horizontal:n { 2\ttwd }
-          \parbox [ c ] [ \l_@@_codemo_int \baselineskip + .48ex ]
-            {
-              \dim_eval:n
-                {
-                  \fp_eval:n { \bool_if:NTF #1 { 1 } { (1 - #2) } * .96 }
-                  \linewidth \bool_if:NTF #1 { -.8pt } { - 2\ttwd }
-                }
-            } { \mode_leave_vertical: \file_input:n  { \l_@@_codemo_name_tl } }
+          \fp_eval:n { \bool_if:NTF #1 { 1 } { (1 - #2) } * .96 }
+          \linewidth \bool_if:NTF #1 { -.8pt } { - \@@_codemo_inset: }
         }
+        { \mode_leave_vertical: \file_input:n  { \l_@@_codemo_name_tl } }
+      \par \smallskip
+    \group_end:
+    \char_set_catcode_ignore:N \%
+  }
+\cs_new_protected:Npn \@@_conodemo_end:
+  {
+    \@@_codemo_finish:
+    \par \smallskip
+    \group_begin:
+      \dim_set:Nn \parindent { \c_zero_skip }
+      \@@_codemo_panel:nn
+        { \fp_eval:n { .96 } \linewidth - .8pt }
+        { \verbatiminput \l_@@_codemo_name_tl }
       \par \smallskip
     \group_end:
     \char_set_catcode_ignore:N \%

@@ -2,8 +2,9 @@
 
 `docext` is a documentation package for LaTeX source files.  It extends the
 `doc`/`l3doc` documentation classes with an elegant key-value list, the
-`codemo` environment (code and its result side by side), and a tagging-safe
-manual.  Everything ships from the single source `docext.dtx`: the derived
+`codemo` environment (code and its result side by side), the `conodemo`
+environment (code in a frame, not executed), and a tagging-safe manual.
+Everything ships from the single source `docext.dtx`: the derived
 `docext.sty`, the generated `README.md`, and the manual `docext.pdf`.  The
 package is used by the manuals of `LuaCJK` and `notebeamer`, but it has no
 dependency on either of them.
@@ -36,8 +37,9 @@ Entry points:
 | `docext.ins` | DocStrip map from the `dtx` blocks to `docext.sty` and `README.md` |
 | `build.lua` | `l3build` configuration: module `docext`, version and date, four test engines, `typesetexe = latexmk -pdf -pdflatex=pdflatex-dev`, the CTAN `uploadconfig`, `update_tag`, and the `docinit_hook` that copies the generated README back to the root |
 | `testfiles/codemo01.lvt` + `.tlg` | panel-width regression for a text body and a one-box body |
+| `testfiles/conodemo01.lvt` + `.tlg` | `conodemo` never executes its body; width and line-count height regression |
 | `testfiles/keyval01.lvt` + `.tlg` | `keyval` compiles under tagging; the visual `=` column is checked in the tagged manual |
-| `testfiles/tagging01.lvt` + `.tlg` (+ `.uptex.tlg`) | `codemo` under `\DocumentMetadata{tagging=on}` where the engine supports tagging; the upTeX transcript is engine-specific because that engine loads `cmex10` |
+| `testfiles/tagging01.lvt` + `.tlg` (+ `.uptex.tlg`) | `codemo` and `conodemo` under `\DocumentMetadata{tagging=on}` where the engine supports tagging; the upTeX transcript is engine-specific because that engine loads `cmex10` |
 | `.github/workflows/test.yaml` | `l3build check --dev` on Ubuntu, macOS and Windows; uploads `build/**/*.diff` and `.fc` on failure |
 | `.github/workflows/release.yaml` | triggered by a push that changes `announcement.md`; runs `l3build tag`, `l3build ctan --dev`, `l3build upload`, creates the date tag and the GitHub release |
 | `.github/workflows/cache.yaml` | daily TeX Live cache refresh on the three operating systems |
@@ -55,31 +57,44 @@ Generated, never edited by hand: `docext.sty`, `README.md`, `docext.pdf`,
 - **One source.** Edit `docext.dtx`; `l3build unpack` regenerates `docext.sty`
   and `README.md`.  A change to a derived file that is not in the `dtx` is lost
   at the next unpack.
-- **`codemo` is an I/O environment.** `\@@_codemo_start:` opens
+- **`codemo` and `conodemo` are I/O environments.** `\@@_codemo_start:` opens
   `\jobname.codemo.vrb` and writes the verbatim body through
-  `\verbatim@processline`; `\@@_codemo_end:Nn` closes it, counts its lines,
-  and builds two `\fbox`/`\parbox` panels.  The result panel starts with
-  `\mode_leave_vertical:` so a body that is one vertical box keeps the panel
-  width.  A change to the panel must preserve that vertical-mode start.
+  `\verbatim@processline`; `\@@_codemo_finish:` closes it, counts its lines,
+  and `\@@_codemo_panel:nnn` builds one `\fbox`/`\parbox` panel.
+  `\@@_codemo_end:Nn` draws the two panels of `codemo`/`codemo*`;
+  `\@@_conodemo_end:` draws the single code panel and never calls
+  `\file_input:n`, so a `conodemo` body is typeset but not executed.  The
+  result panel starts with `\mode_leave_vertical:` so a body that is one
+  vertical box keeps the panel width.  A change to the panel must preserve
+  that vertical-mode start.
 - **The `codemo` geometry is canonical here.** Each panel is a
   `\parbox[c][<n>\baselineskip + .48ex]`, centred vertically, where `<n>` is
-  the line count of the body.  Unstarred, the code panel is
-  `0.96 × ratio × \linewidth` and the result panel
-  `0.96 × (1 − ratio) × \linewidth − 2\ttwd`; starred, both are
-  `0.96 × \linewidth − .8pt`, stacked.  `ratio` is the package option
-  (default `.625`), and the `\fbox` adds `\fboxsep` on each side on top.  A
-  document that reports or asserts a panel size quotes these expressions, not
-  a measured pixel.
-- **`codemo` works in `article`.** The panel widths are arithmetic, so both
-  are evaluated with `\dim_eval:n`; `\setlength` understands the subtraction
-  only with `calc` loaded, which `l3doc` provides and `article` does not.
-  The test therefore uses `\documentclass{article}`.
+  the line count of the body.  The content begins `2\smallttwd` from the
+  inner frame edge: the panel body is `\small`, and the inset is
+  `2\smallttwd − \fboxsep`, so `\fboxsep` is not added on top.  Unstarred, the
+  code panel is `0.96 × ratio × \linewidth − inset` and the result panel
+  `0.96 × (1 − ratio) × \linewidth − inset`; starred, both are
+  `0.96 × \linewidth − .8pt`, stacked, with the inset inside that width.
+  `conodemo` is the starred code panel alone: `0.96 × \linewidth − .8pt`,
+  also with the inset inside.  `ratio` is the package option (default `.625`).
+  The `\fbox` adds `\fboxsep` around the parbox; on the left it is absorbed by
+  the reduced inset.  Each code line loses up to `gobble` leading spaces when
+  it is written (literal per line, tabs untouched, default 2), so the panel and
+  the executed demo read the same dedented file; `gobble = 0` keeps the source
+  indentation.  A document that reports or asserts a panel size quotes these
+  expressions, not a measured pixel.
+- **`codemo` works in `article`.** The panel widths and heights are arithmetic,
+  so both are evaluated with `\dim_eval:n`; `\setlength` understands the
+  addition and subtraction only with `calc` loaded, which `l3doc` provides and
+  `article` does not.  Without it, the height's `+ .48ex` is left in the input
+  stream and typeset inside the frame.  The test therefore uses
+  `\documentclass{article}`.
 - **Tagging is a document property.** The package does not load `tagpdf` and
   must not: tagging is enabled by `\DocumentMetadata{tagging=on}` before
   `\documentclass`.  Under `l3doc`, the document also loads
   `latex-lab-testphase-l3doc`; the manual driver does this.  `codemo`'s code
-  panel becomes `Code`, its result panel a text block, and the frames are
-  artifacts.
+  panel (and the only panel of `conodemo`) becomes `Code`, `codemo`'s result
+  panel a text block, and the frames are artifacts.
 - **`arguments` is an `l3doc` environment, not docext's.** It passes
   `enumitem` keys that the tagging list code rejects.  The docext manual avoids
   it in that one spot; do not redefine it globally just for docext.
@@ -154,6 +169,12 @@ confirmation mail; after it processes the package, a local
 - `codemo01` compares the natural width of the panel line for a text body and
   for a one-box body; only the difference is printed (`0.0pt`), so one
   baseline serves every engine.
+- `conodemo01` puts an undefined control sequence in the body, so an execution
+  would raise an error; it compares one-line and two-line bodies, printing the
+  width difference (`0.0pt`) and the height difference after subtracting
+  `\baselineskip` (`0.0pt`), so one baseline serves every engine.
+- `tagging01` covers both `codemo` and `conodemo` under tagging; the upTeX
+  transcript differs because that engine loads `cmex10`.
 - `l3build ctan` must produce `docext.zip`; the release workflow uploads it.
 
 ## CI
