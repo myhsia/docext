@@ -21,7 +21,7 @@ jobs:
       - name: CHANGELOG.md must be up to date
         run: |
           l3build unpack
-          git diff --exit-code -- scripts/extract-changes.lua
+          git diff --exit-code -- scripts/docext-extract-changes.lua
           l3build changelog
           git add -N -- CHANGELOG.md
           if git diff --exit-code -- CHANGELOG.md; then

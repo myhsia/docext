@@ -21,7 +21,7 @@
 %   This work consists of the files docext.dtx,                         *
 %                                   docext.ins,                         *
 %                 the derived files docext.sty,                         *
-%                                   extract-changes.lua,                *
+%                                   docext-extract-changes.lua,          *
 %           the documentation files docext.pdf,                         *
 %                               and README.md.                          *
 % -----------------------------------------------------------------------
@@ -57,7 +57,7 @@ executing it.
 `\DocumentMetadata{tagging=on}` the code panel is tagged as code, the result
 panel (when there is one) as a text block, and the frames are artifacts.  Under
 `l3doc`, load `latex-lab-testphase-l3doc` as well.
-- A Lua changelog extractor, `extract-changes.lua`, which turns the `\changes`
+- A Lua changelog extractor, `docext-extract-changes.lua`, which turns the `\changes`
 entries of a `dtx` into `CHANGELOG.md`; a project can call it from its
 `build.lua` or `dofile` it directly.
 
@@ -123,7 +123,7 @@ The Current Maintainer of this work is **Mingyu Xia**.
 %</internal>
 %
 %<*package>
-%<+!driver>\GetIdInfo $Id: docext.dtx v0.3A 2026-12-07 myhsia<myhsia@outlook.com>$
+%<+!driver>\GetIdInfo $Id: docext.dtx v0.3B 2026-12-10 myhsia<myhsia@outlook.com>$
 %<package>  {Extension for documenting the LaTeX source files, with a changelog extractor}
 %<package>\ProvidesExplPackage {\ExplFileName}
 %<!driver>  {\ExplFileDate} {\ExplFileVersion} {\ExplFileDescription}
@@ -174,7 +174,7 @@ The Current Maintainer of this work is **Mingyu Xia**.
 %   The \pkg{docext} package is an extension for documenting the \LaTeX\
 %   source files. It is based on the \pkg{doc} package and works smoothly under
 %   the \cls{l3doc}, \cls{ltxdoc}, and~\cls{article} classes.  It also ships
-%   \file{extract-changes.lua}, a Lua changelog extractor for the
+%   \file{docext-extract-changes.lua}, a Lua changelog extractor for the
 %   \changes entries.
 % \end{abstract}
 %
@@ -330,6 +330,9 @@ The Current Maintainer of this work is **Mingyu Xia**.
 %
 % \section{The changelog extractor}
 %
+% \changes{v0.3B}{2026/12/10}{Rename the runtime extractor to
+%   \file{docext-extract-changes.lua}, as the \TeX\ Live maintainers requested;
+%   load it with \texttt{kpse.find\_file}.}
 % \changes{v0.3A}{2026/12/07}{Ship \file{extract-changes.lua} as a runtime
 %   Lua module, installed at \file{tex/luatex/docext/extract-changes.lua};
 %   a project can \texttt{dofile} it and call \texttt{M.changelog} or
@@ -338,17 +341,17 @@ The Current Maintainer of this work is **Mingyu Xia**.
 %   tag map as fields of the argument table (\texttt{output}, \texttt{repo},
 %   \texttt{tags}); the command line stays as a compatibility wrapper.}
 %
-% The package also ships \file{extract-changes.lua}, a Lua module that turns
+% The package also ships \file{docext-extract-changes.lua}, a Lua module that turns
 % the \changes entries of one or more \file{.dtx} files into the markdown of a
 % changelog.  It is the generator behind \file{CHANGELOG.md} in this
 % repository and in \pkg{LuaCJK}.
 %
-% The file is installed at \file{tex/luatex/docext/extract-changes.lua}, so a
+% The file is installed at \file{tex/luatex/docext/docext-extract-changes.lua}, so a
 % project can load it from the \TeX\ Live installation with
 % \begin{quote}
-%   |local changes = dofile(kpse.find_file("extract-changes.lua", "lua"))|
+%   |local changes = dofile(kpse.find_file("docext-extract-changes.lua", "lua"))|
 % \end{quote}
-% or, from this repository, with |dofile("scripts/extract-changes.lua")|.
+% or, from this repository, with |dofile("scripts/docext-extract-changes.lua")|.
 % A \file{.dtx} entry is \tn{changes}\marg{version}\marg{date}\marg{text};
 % the body may wrap with further comment lines, and the version and the date
 % stay on the first line.  The body uses the documentation markup
@@ -379,7 +382,7 @@ The Current Maintainer of this work is **Mingyu Xia**.
 % the functions directly.
 %
 % \begin{conodemo}
-%   local changes = dofile("scripts/extract-changes.lua")
+%   local changes = dofile("scripts/docext-extract-changes.lua")
 %   local errorlevel = changes.write{
 %     files  = { "docext.dtx" },
 %     target = "all",
@@ -1661,10 +1664,10 @@ function M.main(argv)
     return 0
   end
   if #paths < 2 then
-    io.stderr:write("usage: extract-changes.lua <dtx...> all|<version>" ..
+    io.stderr:write("usage: docext-extract-changes.lua <dtx...> all|<version>" ..
                     " [--repo <owner>/<name>] [--tag <version>=<tag>]" ..
                     " [-o <file>]\n" ..
-                    "       extract-changes.lua --newest <changelog>\n")
+                    "       docext-extract-changes.lua --newest <changelog>\n")
     return 2
   end
   local target = paths[#paths]
@@ -1732,7 +1735,7 @@ end
 % |build.lua| gets the table and runs nothing.
 %
 %    \begin{macrocode}
-if arg and arg[0] and arg[0]:match("extract%-changes%.lua$") then
+if arg and arg[0] and arg[0]:match("docext%-extract%-changes%.lua$") then
   os.exit(M.main(arg))
 end
 

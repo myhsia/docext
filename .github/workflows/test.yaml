@@ -28,7 +28,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           l3build unpack
-          git diff --exit-code -- scripts/extract-changes.lua
+          git diff --exit-code -- scripts/docext-extract-changes.lua
       - name: CHANGELOG.md must be up to date
         if: runner.os == 'Linux'
         run: |

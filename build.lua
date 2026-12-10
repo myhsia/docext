@@ -6,8 +6,8 @@
     Basic Information: Do Check Before Push
 --]==========================================================================]--
 module              = "docext"
-version             = "v0.3A"
-date                = "2026-12-07"
+version             = "v0.3B"
+date                = "2026-12-10"
 maintainer          = "Mingyu Xia"
 uploader            = "Mingyu Xia"
 maintainid          = "myhsia"
@@ -23,7 +23,7 @@ checkengines        = {"pdftex", "xetex", "uptex", "luatex"}
 installfiles        = {"*.sty", "*.lua"}
 tdslocations        = {
   "tex/latex/docext/docext.sty",
-  "tex/luatex/docext/extract-changes.lua",
+  "tex/luatex/docext/docext-extract-changes.lua",
 }
 cleanfiles          = {"*.log", "*.pdf", "*.zip", "*.curlopt"}
 ctanzip             = module
@@ -82,6 +82,7 @@ local changelog_tags = {
   ["v0.2E"] = "2026-11-07",
   ["v0.2F"] = "2026-11-08",
   ["v0.3A"] = "2026-12-07",
+  ["v0.3B"] = "2026-12-10",
 }
 
 -- The extractor is generated from `docext.dtx`; keep the tracked copy under
@@ -92,15 +93,15 @@ function unpack(names)
   local errorlevel = l3build_unpack(names)
   if errorlevel ~= 0 then return errorlevel end
   mkdir("scripts")
-  return cp("extract-changes.lua", unpackdir, "scripts")
+  return cp("docext-extract-changes.lua", unpackdir, "scripts")
 end
 target_list.unpack.func = unpack
 
 local extract_changes
 local function changes_module(fresh)
   if extract_changes then return extract_changes end
-  local unpacked = unpackdir .. "/extract-changes.lua"
-  local tracked = "scripts/extract-changes.lua"
+  local unpacked = unpackdir .. "/docext-extract-changes.lua"
+  local tracked = "scripts/docext-extract-changes.lua"
   local path
   if fresh then
     if unpack() ~= 0 then return nil end
@@ -127,6 +128,10 @@ end
 
 local ctan_form = {
   note              = "",
+  -- v0.3B is the filename-only correction requested by TeX Live: no CTAN
+  -- announcement.  Remove this field for the next normal release so the
+  -- announcement is generated from CHANGELOG.md again.
+  announcement      = "",
   pkg               = module,
   version           = version .. " " .. date,
   author            = maintainer,

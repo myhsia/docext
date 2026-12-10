@@ -91,7 +91,7 @@ compiling under tagging; the visible column is checked in the tagged manual.
 `CHANGELOG.md` is generated from the `\changes` entries in `docext.dtx` by
 `l3build changelog`, which uses the extractor generated from the `lua-tool`
 block of the same `dtx`.  `l3build unpack` writes the tracked copy to
-`scripts/extract-changes.lua`; its comments are prose outside `macrocode` in
+`scripts/docext-extract-changes.lua`; its comments are prose outside `macrocode` in
 the `dtx`.  An entry is feature-level, belongs to the version that shipped it,
 and carries the commit's date:
 
@@ -104,23 +104,23 @@ Use the extractor's markup (`\tn`, `\keys`, `\env`, `\pkg`, `\cls`, `\texttt`,
 `|…|`), not `\val` or `\meta`.  A project calls the module with
 `M.write{ files = …, target = …, repo = …, tags = …, output = … }` or
 `M.changelog{…}`; `M.main` is a compatibility command line for LuaCJK.  The
-file installs at `tex/luatex/docext/extract-changes.lua`, so a project can
-`dofile(kpse.find_file("extract-changes.lua", "lua"))` once docext is in TeX
+file installs at `tex/luatex/docext/docext-extract-changes.lua`, so a project can
+`dofile(kpse.find_file("docext-extract-changes.lua", "lua"))` once docext is in TeX
 Live.  The heading names `docext-vX`; the `changelog_tags` table in `build.lua`
 gives its link the date tag.  CI fails when the committed `CHANGELOG.md` or
-`scripts/extract-changes.lua` is stale.
+`scripts/docext-extract-changes.lua` is stale.
 
 ## Workflows and validation
 
 ```bash
-l3build unpack             # docext.sty, README.md and scripts/extract-changes.lua
+l3build unpack             # docext.sty, README.md and scripts/docext-extract-changes.lua
 l3build check              # four engines, must print "All checks passed"
 l3build save <name>        # bare name, no .lvt
 l3build doc                # tagged manual, no tagpdf errors or Parent-Child warnings
 l3build tag
 l3build changelog          # CHANGELOG.md from the \changes entries
 l3build ctan               # docext.zip, with build.lua but without the derived extractor
-l3build install --dry-run  # tex/latex/docext/docext.sty and tex/luatex/docext/extract-changes.lua
+l3build install --dry-run  # tex/latex/docext/docext.sty and tex/luatex/docext/docext-extract-changes.lua
 bash scripts/check-extract-changes.sh   # six IDENTICAL lines against ctex-kit
 ```
 

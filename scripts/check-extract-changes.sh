@@ -19,7 +19,7 @@ note() { [ "$quiet" = yes ] || printf 'NOTE: %s\n' "$1" >&2; }
 command -v texlua >/dev/null 2>&1 || { note "texlua is not on the path"; exit 2; }
 command -v l3build >/dev/null 2>&1 || { note "l3build is not on the path"; exit 2; }
 l3build unpack >/dev/null 2>&1 || { note "l3build unpack failed"; exit 2; }
-extractor=build/unpacked/extract-changes.lua
+extractor=build/unpacked/docext-extract-changes.lua
 [ -f "$extractor" ] || { note "$extractor is missing"; exit 2; }
 kit=${CTEX_KIT:-../ctex-kit}
 [ -d "$kit" ] || { note "$kit is not a checkout"; exit 2; }

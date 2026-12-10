@@ -1,3 +1,7 @@
+## [docext-v0.3B](https://github.com/myhsia/docext/releases/tag/2026-12-10)
+
+- Rename the runtime extractor to `docext-extract-changes.lua`, as the TeX Live maintainers requested; load it with `kpse.find_file`.
+
 ## [docext-v0.3A](https://github.com/myhsia/docext/releases/tag/2026-12-07)
 
 - Ship `extract-changes.lua` as a runtime Lua module, installed at `tex/luatex/docext/extract-changes.lua`; a project can `dofile` it and call `M.changelog` or `M.write`.

@@ -1,5 +1,5 @@
 --
--- This is file `extract-changes.lua',
+-- This is file `docext-extract-changes.lua',
 -- generated with the docstrip utility.
 --
 -- The original source files were:
@@ -25,7 +25,7 @@
 --   This work consists of the files docext.dtx,                         *
 --                                   docext.ins,                         *
 --                 the derived files docext.sty,                         *
---                                   extract-changes.lua,                *
+--                                   docext-extract-changes.lua,          *
 --           the documentation files docext.pdf,                         *
 --                               and README.md.                          *
 -- -----------------------------------------------------------------------
@@ -541,10 +541,10 @@ function M.main(argv)
     return 0
   end
   if #paths < 2 then
-    io.stderr:write("usage: extract-changes.lua <dtx...> all|<version>" ..
+    io.stderr:write("usage: docext-extract-changes.lua <dtx...> all|<version>" ..
                     " [--repo <owner>/<name>] [--tag <version>=<tag>]" ..
                     " [-o <file>]\n" ..
-                    "       extract-changes.lua --newest <changelog>\n")
+                    "       docext-extract-changes.lua --newest <changelog>\n")
     return 2
   end
   local target = paths[#paths]
@@ -593,7 +593,7 @@ function M.announcement(o)
   return table.concat(lines, "\n")
 end
 
-if arg and arg[0] and arg[0]:match("extract%-changes%.lua$") then
+if arg and arg[0] and arg[0]:match("docext%-extract%-changes%.lua$") then
   os.exit(M.main(arg))
 end
 
@@ -602,9 +602,9 @@ return M
 --   This work consists of the files docext.dtx,                         *
 --                                   docext.ins,                         *
 --                 the derived files docext.sty,                         *
---                                   extract-changes.lua,                *
+--                                   docext-extract-changes.lua,          *
 --           the documentation files docext.pdf,                         *
 --                               and README.md.                          *
 -- -----------------------------------------------------------------------
 --
--- End of file `extract-changes.lua'.
+-- End of file `docext-extract-changes.lua'.
